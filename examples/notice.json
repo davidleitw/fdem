@@ -1,0 +1,18 @@
+{
+  "state": "地下停車場施工公告\n施工日期：2026年11月12日\n施工時間：晚上8點開始\n預計施工時間：2小時。請住戶於開工前移車。",
+  "fields": {
+    "work_date": {
+      "type": "date",
+      "instructions": "Scheduled work date"
+    },
+    "start_time": {
+      "type": "time",
+      "instructions": "Scheduled start time"
+    },
+    "duration": {
+      "type": "duration",
+      "unit": "hours",
+      "instructions": "Expected work duration"
+    }
+  }
+}

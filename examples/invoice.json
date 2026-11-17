@@ -1,0 +1,35 @@
+{
+  "state": "From: Acme Trading Ltd.（宏達貿易有限公司）\nSubject: Invoice INV-1042\n\nInvoice date: 2026-04-17\nTotal due: NT$3,480\n\nLine items:\n- Blue notebooks — NT$1,200\n- Thermal paper rolls — NT$2,280",
+  "fields": {
+    "invoice_number": {
+      "type": "text",
+      "instructions": "Invoice identifier"
+    },
+    "company": {
+      "type": "text",
+      "instructions": "Supplier company name"
+    },
+    "invoice_date": {
+      "type": "date",
+      "instructions": "Invoice date"
+    },
+    "total_due": {
+      "type": "number",
+      "instructions": "Total amount due"
+    },
+    "items": {
+      "type": "list",
+      "instructions": "Invoice line items",
+      "items": {
+        "description": {
+          "type": "text",
+          "instructions": "Line item description"
+        },
+        "amount": {
+          "type": "number",
+          "instructions": "Line item amount"
+        }
+      }
+    }
+  }
+}
