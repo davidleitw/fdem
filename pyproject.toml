@@ -1,0 +1,26 @@
+[project]
+name = "fdem"
+version = "0.1.0"
+description = "Field-level Data Extraction Model: fill a list of typed fields from a document or page image, null when the document does not state them"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = [
+    "pillow>=13.0",
+    "transformers>=5.20",
+]
+
+[project.optional-dependencies]
+# Run the model in-process with PyTorch instead of a vLLM server.
+torch = [
+    "accelerate>=1.15",
+    "flash-linear-attention==0.6.0 ; sys_platform == 'linux'",
+    "torch>=2.14",
+]
+
+[project.scripts]
+fdem-serve = "fdem.serve:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
