@@ -1,0 +1,99 @@
+"""parse_answer: a value that is not valid JSON drops only that field; anything else that is not JSON stays an error.
+
+Run from the repository root: python -m pytest tests
+"""
+
+import unittest
+
+from fdem.extract import parse_answer
+
+NUM = {"type": "number", "instructions": ""}
+TEXT = {"type": "text", "instructions": ""}
+
+
+class ParseAnswer(unittest.TestCase):
+    def test_thousands_separator_drops_only_that_field(self):
+        fields = {"subtotal": NUM, "tax": NUM, "change": NUM}
+        answers, errors, dropped = parse_answer('{"subtotal": 132,636, "tax": 13,264, "change": null}', fields)
+        self.assertEqual(answers, {"subtotal": None, "tax": None, "change": None})
+        self.assertEqual(dropped, {"subtotal": "unreadable", "tax": "unreadable"})
+        self.assertEqual(errors, ["unreadable_value: subtotal", "unreadable_value: tax"])
+
+    def test_letter_in_number_keeps_other_fields(self):
+        fields = {"count": NUM, "items": {"type": "list", "instructions": ""}, "signer": TEXT}
+        answers, _, dropped = parse_answer('{"count": 1O, "items": ["原核密核定頁"], "signer": null}', fields)
+        self.assertEqual(answers, {"count": None, "items": ["原核密核定頁"], "signer": None})
+        self.assertEqual(dropped, {"count": "unreadable"})
+
+    def test_last_field(self):
+        answers, _, dropped = parse_answer('{"a": "x", "total": 1,540}', {"a": TEXT, "total": NUM})
+        self.assertEqual((answers, dropped), ({"a": "x", "total": None}, {"total": "unreadable"}))
+
+    def test_other_errors_stay_errors(self):
+        fields = {"a": TEXT, "b": NUM}
+        self.assertIsNone(parse_answer('{"a": "x", "b": [1, 2', fields)[0])  # truncated output
+        self.assertIsNone(parse_answer('```json\n{"a": "x", "b": 1}\n```', fields)[0])  # wrapped in a code fence
+        self.assertIsNone(parse_answer('The answer is {"a": "x", "b": 1}', fields)[0])
+
+    def test_conflict_answer_is_kept_for_the_service(self):
+        time = {"type": "time", "instructions": ""}
+        answers, errors, dropped = parse_answer('{"depart": {"conflict": ["8:40", "8點半"]}, "a": "x"}', {"depart": time, "a": TEXT})
+        self.assertEqual((answers, errors, dropped), ({"depart": {"conflict": ["8:40", "8點半"]}, "a": "x"}, [], {}))
+        answers, _, dropped = parse_answer('{"depart": {"conflict": ["8:40"]}}', {"depart": time})  # one value is not a conflict
+        self.assertEqual((answers, dropped), ({"depart": None}, {"depart": "wrong_type"}))
+
+    def test_valid_output_unchanged(self):
+        self.assertEqual(parse_answer('{"a": "1,540", "b": 1540}', {"a": TEXT, "b": NUM}), ({"a": "1,540", "b": 1540}, [], {}))
+
+    def test_dotted_fields_fall_back_to_nested_values_and_keep_validation(self):
+        fields = {
+            "record.amount": NUM,
+            "record.date": {"type": "date"},
+            "record.dates": {"type": "list", "items": "date"},
+            "record.rows": {"type": "list", "items": {"label": TEXT, "count": NUM}},
+            "record.departure": {"type": "time"},
+        }
+        raw = ('{"record": {"amount": 12, "date": "114/5/3", "dates": ["2026.6.7"], '
+               '"rows": [{"label": "Header", "count": "3"}], '
+               '"departure": {"conflict": ["8:40", "9:00"]}, "unused": true}}')
+        answers, errors, dropped = parse_answer(raw, fields)
+        self.assertEqual(answers, {
+            "record.amount": 12,
+            "record.date": "2025-05-03",
+            "record.dates": ["2026-06-07"],
+            "record.rows": [{"label": "Header", "count": None}],
+            "record.departure": {"conflict": ["8:40", "9:00"]},
+        })
+        self.assertEqual(errors, ["nested_read: record", "wrong_type: record.rows[0].count must be a number"])
+        self.assertEqual(dropped, {"record.rows[0].count": "wrong_type"})
+
+    def test_flat_dotted_key_wins_over_nested_value_even_when_null(self):
+        answers, errors, dropped = parse_answer(
+            '{"person.name": null, "person": {"name": "Ada"}}', {"person.name": TEXT})
+        self.assertEqual(answers, {"person.name": None})
+        self.assertEqual(errors, ["extra_field: person"])
+        self.assertEqual(dropped, {})
+
+    def test_missing_nested_leaf_does_not_consume_partial_parent(self):
+        answers, errors, dropped = parse_answer('{"person": {}}', {"person.name": TEXT})
+        self.assertEqual(answers, {"person.name": None})
+        self.assertEqual(errors, ["extra_field: person", "missing_field: person.name"])
+        self.assertEqual(dropped, {"person.name": "missing"})
+
+    def test_scalar_intermediate_does_not_supply_a_nested_field(self):
+        answers, errors, dropped = parse_answer('{"person": "Ada"}', {"person.name": TEXT})
+        self.assertEqual(answers, {"person.name": None})
+        self.assertEqual(errors, ["extra_field: person", "missing_field: person.name"])
+        self.assertEqual(dropped, {"person.name": "missing"})
+
+    def test_deep_nested_fields_keep_type_checks(self):
+        fields = {"record.owner.address.number": NUM, "record.owner.rank": NUM}
+        answers, errors, dropped = parse_answer(
+            '{"record": {"owner": {"address": {"number": 42}, "rank": "first"}}}', fields)
+        self.assertEqual(answers, {"record.owner.address.number": 42, "record.owner.rank": None})
+        self.assertEqual(errors, ["nested_read: record", "wrong_type: record.owner.rank must be a number"])
+        self.assertEqual(dropped, {"record.owner.rank": "wrong_type"})
+
+
+if __name__ == "__main__":
+    unittest.main()

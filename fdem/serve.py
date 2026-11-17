@@ -655,7 +655,7 @@ def prompt_version_of(model_dir):
         version = json.loads(path.read_text())["prompt_version"]
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise ValueError(f"{path} must name the model's prompt_version; pass prompt_version explicitly otherwise") from e
-    if version not in extract.PROMPTS:
+    if not isinstance(version, str) or version not in extract.PROMPTS:
         raise ValueError(f"{path}: unknown prompt_version {version!r}")
     return version
 
