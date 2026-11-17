@@ -48,7 +48,7 @@ Requirements:
 
 - Python 3.12.
 - Page images and fast serving need a GPU with vLLM. The figures here were measured on one RTX 5090 (32 GB).
-- The transformers backend (`pip install "fdem[torch]"`) reads text only.
+- The transformers backend (`pip install "fdem[torch] @ git+https://github.com/davidleitw/fdem"`) reads text only.
 
 ```bash
 pip install git+https://github.com/davidleitw/fdem

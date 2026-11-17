@@ -48,7 +48,7 @@
 
 - Python 3.12。
 - 看圖片和快速服務需要有 GPU 和 vLLM。這裡的數字都是在一張 RTX 5090（32 GB）上量的。
-- 只用 transformers 跑（`pip install "fdem[torch]"`）只能讀文字，不能看圖。
+- 只用 transformers 跑（`pip install "fdem[torch] @ git+https://github.com/davidleitw/fdem"`）只能讀文字，不能看圖。
 
 ```bash
 pip install git+https://github.com/davidleitw/fdem
