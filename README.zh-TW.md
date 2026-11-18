@@ -7,6 +7,8 @@
 
 Hugging Face 上的模型：[fdem-4b](https://huggingface.co/davidleitw/fdem-4b)、[fdem-9b](https://huggingface.co/davidleitw/fdem-9b)。Benchmark：[fdem-benchmark](https://huggingface.co/datasets/davidleitw/fdem-benchmark)。[English](README.md)
 
+https://github.com/user-attachments/assets/c5054a24-deb2-486d-99ec-03c9faa487e0
+
 ![一個請求在 fdem 裡的流程](docs/images/flow.svg)
 
 - **兩個 open-weight 模型。** `fdem-4b` 和 `fdem-9b`，分別從 Qwen3.5-4B 和 Qwen3.5-9B fine-tune 而來，兩個都看得懂文字和頁面圖片。

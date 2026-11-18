@@ -7,6 +7,8 @@
 
 Models on Hugging Face: [fdem-4b](https://huggingface.co/davidleitw/fdem-4b), [fdem-9b](https://huggingface.co/davidleitw/fdem-9b). Benchmark: [fdem-benchmark](https://huggingface.co/datasets/davidleitw/fdem-benchmark). [中文說明](README.zh-TW.md)
 
+https://github.com/user-attachments/assets/c5054a24-deb2-486d-99ec-03c9faa487e0
+
 ![How a request flows through fdem](docs/images/flow.svg)
 
 - **Two open models.** `fdem-4b` and `fdem-9b` are fine-tuned from Qwen3.5-4B and Qwen3.5-9B. Both read text and page images.
