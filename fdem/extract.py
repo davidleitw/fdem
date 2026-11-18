@@ -11,6 +11,7 @@ import re
 import time
 from datetime import date
 from http.client import HTTPException
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -252,11 +253,19 @@ def load_model(model_dir, device, vllm_url=VLLM_URL):
         tokenizer = AutoTokenizer.from_pretrained(model_dir, local_files_only=True)
         return tokenizer, VLLMClient(vllm_url)
     import torch
-    from transformers import AutoModelForCausalLM
 
     tokenizer = AutoTokenizer.from_pretrained(model_dir)
-    # device_map loads directly onto the device, avoiding a second copy of the weights in CPU memory
-    model = AutoModelForCausalLM.from_pretrained(model_dir, dtype=torch.bfloat16, device_map=device)
+    # device_map loads directly onto the device, avoiding a second copy of the weights in CPU memory.
+    # A folder with an image processor (the released models) loads with its vision tower, so images work too.
+    if (Path(model_dir) / "preprocessor_config.json").is_file():
+        from transformers import AutoModelForImageTextToText, AutoProcessor
+
+        model = AutoModelForImageTextToText.from_pretrained(model_dir, dtype=torch.bfloat16, device_map=device)
+        model.fdem_processor = AutoProcessor.from_pretrained(model_dir)
+    else:
+        from transformers import AutoModelForCausalLM
+
+        model = AutoModelForCausalLM.from_pretrained(model_dir, dtype=torch.bfloat16, device_map=device)
     # Stop at <|im_end|> (the tokenizer's eos) even if generation_config.json lists only <|endoftext|>; otherwise the
     # returned token ids no longer line up with the text and confidence cannot be read.
     eos = model.generation_config.eos_token_id
@@ -331,10 +340,15 @@ def generate(model, tokenizer, prompts, device, logprobs=False, usage=None):
                 count = len(token_ids) if logprobs else len(tokenizer.encode(text))
             results.append((text, count, token_ids, token_logprobs))
         return results
-    import torch
-
     tokenizer.padding_side = "left"
     inputs = tokenizer(prompts, return_tensors="pt", padding=True).to(device)
+    return _generate_local(model, tokenizer, inputs, logprobs)
+
+
+def _generate_local(model, tokenizer, inputs, logprobs):
+    """Greedy generate() on a PyTorch model for prepared inputs (token ids, plus pixel values for an image)."""
+    import torch
+
     with torch.no_grad():
         output = model.generate(**inputs, max_new_tokens=MAX_NEW_TOKENS, do_sample=False,
                                 temperature=None, top_p=None, top_k=None,
@@ -670,13 +684,42 @@ def extract(model, tokenizer, device, state, fields, prompt_version, logprobs=Fa
     return extract_many(model, tokenizer, device, [(state, fields)], prompt_version, logprobs=logprobs, usage=usage)[0]
 
 
+def image_inputs(processor, tokenizer, state, fields, image, prompt_version):
+    """Processor inputs for one page image, rendered from the same messages the vLLM path sends. The image is decoded
+    to RGB as vLLM does, and the processor applies the model's own resize settings (preprocessor_config.json)."""
+    import io
+
+    from PIL import Image
+
+    messages = build_image_messages(tokenizer, state, fields, {"type": "image"}, prompt_version)
+    prompt = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+    with Image.open(io.BytesIO(image)) as decoded:
+        rgb = decoded.convert("RGB")
+    return processor(text=[prompt], images=[rgb], return_tensors="pt")
+
+
+def _generate_image_local(model, tokenizer, state, fields, image, usage_out, prompt_version):
+    inputs = image_inputs(model.fdem_processor, tokenizer, state, fields, image, prompt_version).to(model.device)
+    prompt_tokens = inputs["input_ids"].shape[1]
+    if prompt_tokens + MAX_NEW_TOKENS > MAX_TOTAL_TOKENS:
+        raise InputTooLongError(f"{prompt_tokens} prompt tokens exceed the model context")
+    if usage_out is not None:
+        usage_out.update({"prompt_tokens": prompt_tokens, "cached_tokens": None})
+    return _generate_local(model, tokenizer, inputs, logprobs=True)[0]
+
+
 def extract_image(model, tokenizer, state, fields, image, mime_type, prompt_version, logprobs=False, usage=None):
-    """Single image item through vLLM chat; the same parser and value-token confidence as text extraction."""
+    """Single image item through vLLM chat or a local vision model; the same parser and value-token confidence as text
+    extraction."""
     if usage is not None:
         usage.clear()
     started = time.time()
-    raw, output_tokens, token_ids, token_logprobs = model.generate_image(
-        tokenizer, state, fields, image, mime_type, usage_out=usage, prompt_version=prompt_version)
+    if hasattr(model, "generate_image"):  # vLLM client
+        raw, output_tokens, token_ids, token_logprobs = model.generate_image(
+            tokenizer, state, fields, image, mime_type, usage_out=usage, prompt_version=prompt_version)
+    else:
+        raw, output_tokens, token_ids, token_logprobs = _generate_image_local(
+            model, tokenizer, state, fields, image, usage, prompt_version)
     answers, errors, dropped = parse_answer(raw, fields)
     result = {"prompt_tokens": (usage or {}).get("prompt_tokens"), "raw_output": raw,
               "output_tokens": output_tokens, "hit_token_limit": output_tokens >= MAX_NEW_TOKENS,

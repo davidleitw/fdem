@@ -53,7 +53,7 @@ result = extractor.extract(
 print(result["answers"], result["null_reasons"])
 ```
 
-The result carries `answers`, `null_reasons`, `confidence` and `spans` as in the HTTP response. Without vLLM, the transformers backend (`pip install ".[torch]"`) reads text only.
+The result carries `answers`, `null_reasons`, `confidence` and `spans` as in the HTTP response. Without vLLM, the transformers backend (`pip install ".[torch]"`) also reads images and PDF pages from the released model folders. It handles one request at a time; fdem-4b took a median 5 s per benchmark page image on an RTX 5090.
 
 ## Examples
 

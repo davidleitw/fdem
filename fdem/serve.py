@@ -28,7 +28,8 @@ The entire encoded request must still fit this limit. Null image, pdf, page and 
   image           one PNG, JPEG or WebP. HTTP: base64 or data URL; library: bytes, base64 or data URL. Decoded bytes are at most
                   25165824, each edge at most 10000 pixels, and the image at most 40000000 pixels. The image is decoded and
                   checked against its file signature before it reaches the model. JPEG includes camera JPEGs identified as MPO.
-                  Standard base64 may contain whitespace. Image input requires the vLLM vision backend.
+                  Standard base64 may contain whitespace. Image input needs vLLM, or the transformers backend
+                  on a model folder with its image processor (preprocessor_config.json), such as the released models.
   pdf             one PDF. HTTP: base64 or data URL; library: bytes, base64 or data URL. Decoded bytes are at most 25165824.
                   Only the selected page's text is extracted; each Poppler call has a 30-second timeout and a
                   25165824-byte stdout cap. Stderr is discarded. A timeout returns 400 invalid_pdf. No OCR is run.
@@ -37,8 +38,8 @@ The entire encoded request must still fit this limit. Null image, pdf, page and 
                   rendered page; image_text sends the page image followed by its text. A page with no text falls back to image.
                   Pages are rendered at 200 DPI only when a mode or blank text needs an image. Rendering uses MediaBox;
                   the same edge and pixel limits apply before rendering. A conservative margin for pdfinfo's rounded
-                  coordinates may reject a page within one pixel of a limit. The transformers backend accepts mode=text only
-                  when the page has text; default/image modes and blank-page fallback return 400 image_not_supported.
+                  coordinates may reject a page within one pixel of a limit. A backend that does not read images accepts
+                  mode=text only when the page has text; other modes and blank-page fallback return 400 image_not_supported.
   fields          (required) {name: spec}; names are English (ASCII, at least one letter). spec:
                     type          text, number, date, time, datetime, duration or list
                     instructions  optional string for the model
@@ -628,7 +629,7 @@ def _extract_pdf(data, page, mode, image_supported=True):
         if not needs_image:
             return state, None, None
         if not image_supported:
-            _media_failure(400, "image_not_supported", "PDF page has no text; its image fallback requires the vLLM vision backend")
+            _media_failure(400, "image_not_supported", "PDF page has no text; its image fallback needs a backend that reads images")
         page_info = _run_poppler(pdfinfo, ["-box", "-f", str(page), "-l", str(page), str(path)]).stdout
         _check_pdf_page_size(page_info, page)
         pdftoppm = _poppler("pdftoppm")
@@ -672,6 +673,8 @@ class Extractor:
 
     def __init__(self, tokenizer, model, device, info):
         self.tokenizer, self.model, self.device, self.info = tokenizer, model, device, info
+        # vLLM serves images; a PyTorch model does when it was loaded with its image processor (released folders)
+        self.reads_images = device == "vllm" or hasattr(model, "fdem_processor")
 
     @classmethod
     def _load(cls, model_dir, device, backend, prompt_version=None, vllm_url=extract.VLLM_URL):
@@ -723,16 +726,17 @@ class Extractor:
         if "state" in body:
             _check_state_length(body["state"])
         pdf_mode = body.get("mode", PDF_DEFAULT_MODE)
-        if self.device != "vllm" and ("image" in body or ("pdf" in body and pdf_mode != "text")):
+        if not self.reads_images and ("image" in body or ("pdf" in body and pdf_mode != "text")):
             raise ExtractionError(400, "image_not_supported",
-                                  "image input requires the vLLM vision backend; for PDFs with text, pass mode='text'")
+                                  "image input needs vLLM or a model folder with its image processor; "
+                                  "for PDFs with text, pass mode='text'")
         fields = {k: v | {"instructions": v.get("instructions", "")} for k, v in body["fields"].items()}
         generation_usage = {}
         image_data = mime_type = None
         if "pdf" in body:
             image_data_bytes, _ = _decode_media(body["pdf"], "pdf")
             state, image_data, mime_type = _extract_pdf(image_data_bytes, body.get("page", 1), pdf_mode,
-                                                       image_supported=self.device == "vllm")
+                                                       image_supported=self.reads_images)
             model_state = state if pdf_mode == "text" or (pdf_mode == "image_text" and state.strip()) else ""
         elif "image" in body:
             image_data, mime_type = _decode_media(body["image"], "image")

@@ -216,6 +216,17 @@ class ImageTests(fixtures.VLLMFixture):
                 if "pdf" in media:
                     self.assertIn("mode='text'", caught.exception.message)
 
+    def test_local_model_with_image_processor_reads_images(self):
+        model = type("VisionModel", (), {"fdem_processor": object()})()
+        library = Extractor(self.tokenizer, model, "cuda", {"prompt_version": "general-v7-en"})
+        with patch.object(extract, "_generate_image_local", return_value=('{"seller": "Acme"}', 6, None, None)) as run:
+            result = library.extract(fields=FIELDS, image=png())
+        self.assertEqual(result["answers"], {"seller": "Acme"})
+        self.assertEqual(result["checked"], {"seller": "unchecked"})
+        model_arg, _, state, fields, image, _, version = run.call_args.args
+        self.assertIs(model_arg, model)
+        self.assertEqual((state, list(fields), image[:8], version), ("", ["seller"], png()[:8], "general-v7-en"))
+
     def test_overlong_state_is_rejected_before_decoding_tokenization_or_model_work(self):
         for state in ("a" * 201, "漢" * 201):
             for media in ({}, {"image": png()}):
