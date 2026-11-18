@@ -28,7 +28,7 @@ text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,san
 <text class="t2" x="422" y="105" font-size="12">in the source,</text>
 <text class="t2" x="422" y="124" font-size="12">normalizes dates,</text>
 <text class="t2" x="422" y="143" font-size="12">times, numbers,</text>
-<text class="t2" x="422" y="162" font-size="12">reads confidence</text>
+<text class="t2" x="422" y="162" font-size="12">computes confidence</text>
 <rect class="box" x="592" y="40" width="150" height="170" rx="8" stroke-width="1.5"/>
 <text class="t1" x="606" y="64" font-size="14" font-weight="600">Response</text>
 <text class="t2" x="606" y="86" font-size="12">answers</text>

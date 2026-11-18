@@ -55,5 +55,5 @@ text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,san
 <text class="t1" x="138" y="424" font-size="13" text-anchor="end">Gemma 4 31B</text>
 <rect class="other" x="150" y="411" width="111.3" height="18" rx="4"/>
 <text class="t1" x="269.3" y="424" font-size="12">2.27</text>
-<text class="t2" x="24" y="472" font-size="11">Open models are 9B parameters or smaller. Not shown: LFM2 1.2B Extract 12.1, GLiNER2.5 34.3, Clairic 10.8. Full table in the README.</text>
+<text class="t2" x="24" y="472" font-size="11">Open models shown are 9B or smaller. Not shown: LFM2 1.2B Extract 12.1, GLiNER2.5 34.3 (open), Clairic 10.8 (hosted). All models: python benchmark/score.py</text>
 </svg>

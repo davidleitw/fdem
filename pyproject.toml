@@ -1,7 +1,7 @@
 [project]
 name = "fdem"
 version = "0.1.0"
-description = "Field-level Data Extraction Model: fill a list of typed fields from a document or page image, null when the document does not state them"
+description = "Extract typed fields from document text, a page image or a PDF page; fields the document does not state come back null"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"

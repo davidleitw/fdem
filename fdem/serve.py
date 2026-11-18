@@ -1,10 +1,11 @@
-"""Extraction API v1: load the model at startup and run one warmup task; accept requests only if it succeeds.
+"""fdem HTTP API, v1. POST /v1/extract fills a list of fields from a document; GET /v1/health reports readiness.
+At startup the server loads the model and runs one warm-up request; it accepts requests only if that succeeds.
 
 Usage: python -m fdem.serve --model <model dir> [--backend vllm|transformers] [--port 8000]
-       VLLM_USE_FLASHINFER_SAMPLER=0 vllm serve <merged model dir> --host 127.0.0.1 --port 8091 --dtype bfloat16 --max-model-len 16384 --max-num-seqs 32 --gpu-memory-utilization 0.90 --limit-mm-per-prompt '{"image":1,"video":0}' --chat-template-content-format openai --generation-config vllm --enable-prefix-caching --enable-prompt-tokens-details --speculative-config '{"method":"mtp","num_speculative_tokens":3}'
-       python -m fdem.serve --backend vllm --model <merged model dir> --vllm-url http://127.0.0.1:8091
+       Start vLLM as in examples/serve_vllm.sh, then:
+       python -m fdem.serve --backend vllm --model <model dir> --vllm-url http://127.0.0.1:8091
 The model directory's fdem.json names the prompt version the model was trained on; --prompt overrides it.
-For vLLM, max-model-len must be >=16384 (MAX_TOTAL_TOKENS), vision must be enabled, and the local tokenizer directory must match the served model. Confidence requires returned logprobs; image confidence is included only when chat token ids align with the generated text.
+For vLLM, max-model-len must be >=16384 (MAX_TOTAL_TOKENS), vision must be enabled, and the local tokenizer directory must match the served model. Confidence requires returned logprobs; for image input, confidence can be missing when the returned tokens cannot be matched to the answer text.
 Call: curl -s localhost:8000/v1/extract -d '{"state": "Seller: Kobayashi Bookstore. Total: 320 dollars. Pick up by August 5.",
         "fields": {"seller": {"type": "text", "instructions": "Seller name"}, "total": {"type": "number"},
                    "pickup_by": {"type": "date", "format": "%d/%m/%Y"}}, "reference_date": "2026-07-20", "min_confidence": 0.5}'
@@ -18,15 +19,15 @@ Library:
 
 GET /v1/health -> 200 {"status": "ready", "model": {...}}. Any other path -> 404 not_found.
 
-Request, POST /v1/extract (JSON object, at most 200000 bytes for text, 34603008 bytes with image/pdf, at most 20 fields):
+Request, POST /v1/extract (JSON object, at most 200000 bytes for text, 34603008 bytes (33 MiB) with image/pdf, at most 20 fields):
 The media body limit allows 32 MiB of base64 for 24 MiB of decoded media plus 1 MiB for JSON, fields, state and whitespace.
 The entire encoded request must still fit this limit. Null image, pdf, page and mode are treated as absent.
-  state           the material, a nonempty string when supplied; required unless image or pdf is supplied. For image it may accompany the image.
+  state           the document text, a nonempty string when supplied; required unless image or pdf is supplied. For image it may accompany the image.
                   A pdf cannot be combined with state or image. Supplied state and extracted PDF text are limited to 200000
                   Python characters in every mode, before tokenization or model work; longer text returns 413 input_too_long.
   image           one PNG, JPEG or WebP. HTTP: base64 or data URL; library: bytes, base64 or data URL. Decoded bytes are at most
                   25165824, each edge at most 10000 pixels, and the image at most 40000000 pixels. The image is decoded and
-                  checked against its magic before it reaches the model. JPEG includes camera JPEGs identified as MPO.
+                  checked against its file signature before it reaches the model. JPEG includes camera JPEGs identified as MPO.
                   Standard base64 may contain whitespace. Image input requires the vLLM vision backend.
   pdf             one PDF. HTTP: base64 or data URL; library: bytes, base64 or data URL. Decoded bytes are at most 25165824.
                   Only the selected page's text is extracted; each Poppler call has a 30-second timeout and a
@@ -53,20 +54,20 @@ The entire encoded request must still fit this limit. Null image, pdf, page and 
                     min_confidence  this field's gate, overriding the top-level one (top-level fields only)
   reference_date  optional YYYY-MM-DD, the document's date: resolves dates without a year and words such as "tomorrow"
   min_confidence  optional number from 0 to 1: a field whose confidence is below it becomes null (see low_confidence). No gate by default.
-Only type, instructions and items reach the model; decimals, unit, format and min_confidence are applied here.
+Only type, instructions and items reach the model; decimals, unit, format and min_confidence are applied by the API after the model answers.
 
 Response 200: {"answers", "confidence", "null_reasons", "spans", "unresolved", "inferred", "dropped", "checked", "model", "usage"}, every section always present. PDF responses also include "state".
   usage      {"prompt_tokens": int|null, "cached_tokens": int|null, "output_tokens": int}: text calls count prompt tokens locally;
              image calls use vLLM's reported prompt-token count, or null when unavailable. cached_tokens is null when unavailable
              and always null for the transformers backend; output_tokens includes a terminal stop token.
-  checked    {field: "text"|"unchecked"} for every field: source grounding uses the supplied state or PDF text when nonempty;
+  checked    {field: "text"|"unchecked"} for every field: the source check uses the supplied state or PDF text when nonempty;
              image-only input with no text is unchecked. OCR is not run.
   state      PDF responses include the exact selected-page text extracted by Poppler, for use with spans.
 A path names a value: "field", "field[i]" (list item) or "field[i].col" (row cell). i counts the model's list, so field[i] is
 answers[field][i] in every section.
-  answers     Every field. Typed values are normalized (see format). Null means no usable value: not in the material, or listed in
+  answers     Every field. Typed values are normalized (see format). Null means no usable value: not in the document, or listed in
               unresolved/dropped. A list item that was removed (source check, conversion) leaves a null at its index. When
-              every item of a nonempty list is removed the whole field is null; [] always means the material says there are none.
+              every item of a nonempty list is removed the whole field is null; [] always means the document says there are none.
   confidence  {field: number} from 0 to 1, read from the model's own output probabilities, rounded to 4 decimals. For an
               answer that is not null: exp(lowest log-probability among the tokens of the field's value); a list's value is
               the whole list. For a null the model itself wrote (null_reasons: not_stated): the probability it gave to null
@@ -74,22 +75,22 @@ answers[field][i] in every section.
               calibrated probability of being right. Omitted for nulls with any other reason, and when output token ids
               cannot be lined up with the text.
   null_reasons {field: reason} for every top-level field whose answer is null, exactly one reason each:
-                not_stated     the model read the material and gave no value (see confidence[field])
+                not_stated     the model read the document and gave no value (see confidence[field])
                 a reason of unresolved (conflict, low_confidence, order_unclear, no_year, no_day, relative, am_pm_unclear,
-                               unparsed): the material has something for this field; details in unresolved[field]
+                               unparsed): the document has something for this field; details in unresolved[field]
                 a reason of dropped (not_in_source, wrong_type, missing, unreadable): the model's answer was not usable
                 items_removed  a list whose every item was removed; see dropped and unresolved under field[i]
   spans       {path: [[start, end], ...]} for answers whose source position is known: Python str indices into state, end
-              exclusive, every occurrence in order. text: the value, also where the material writes it with other spacing or
+              exclusive, every occurrence in order. text: the value, also where the document writes it with other spacing or
               line breaks (an ISO date given for a text field: where the date is written); number: the number written (with its multiplier unit);
               date, time, datetime: the written expression grounding matched (for a resolved date such as 1/15 or 明天, the
-              copied expression; for a full date, each way the material writes it, also month and day alone when the year is
+              copied expression; for a full date, each way the document writes it, also month and day alone when the year is
               written elsewhere); datetime written as separate date and time: one span only if both are written once on one
               line. No path: durations, 0 read from words such as free, clock times spelled with English words, anything
               not located exactly.
-  unresolved  {path: entry}, null in answers. Every entry has "reason" and, except low_confidence, "found" (the material's
+  unresolved  {path: entry}, null in answers. Every entry has "reason" and, except low_confidence, "found" (the document's
               wording, in a list), plus the keys named below. Reasons:
-                conflict         {"found": [...]} the material states two or more different values and corrects none
+                conflict         {"found": [...]} the document states two or more different values and corrects none
                                  (whole fields only)
                 low_confidence   {"value": the answer as it would have appeared in answers, "confidence": c} c is below min_confidence,
                                  or null when no confidence could be read (whole fields only; runs after the source check and conversion; its spans and inferred are dropped)
@@ -108,14 +109,14 @@ answers[field][i] in every section.
                                  duration that cannot change unit
               Candidates are written in the field's format.
   inferred    {path: [entry, ...]} values kept in answers that rest on a guess. check them when the choice matters.
-                am_pm                {"found": [...], "readings": [...]} the material writes the hour without am/pm, a period
+                am_pm                {"found": [...], "readings": [...]} the document writes the hour without am/pm, a period
                                      word or a 24-hour form (晚餐8點 -> 20:00); found = that wording, readings = every
                                      reading it allows (datetime: full datetimes), in the field's format
                 year_from_reference  {"found": [raw]} a month and day without a year took its year from reference_date, the
                                      nearest one (1/15 on a 2026-07-20 document -> 2027-01-15). Relative words such as 明天 are
                                      resolved from the reference date too, but are not flagged.
   dropped     {path: reason} values the model gave that were set to null or removed: wrong_type, missing (the model omitted the
-              field), unreadable (the model's value was not valid JSON), not_in_source (no evidence in the material)
+              field), unreadable (the model's value was not valid JSON), not_in_source (no evidence in the document)
   model       the model and the prompt version in use (the same for text and image calls).
 
 Errors: {"error": {"code", "message", ...}}
@@ -123,11 +124,11 @@ Errors: {"error": {"code", "message", ...}}
        too_many_fields | invalid_format (+ field) | invalid_reference_date | invalid_image | invalid_pdf | image_not_supported |
        page_out_of_range (+ page, pages)
   404  not_found
-  500  internal_error (a bug; the server log has the traceback)
   413  body_too_large (+ limit_bytes, bytes) | image_too_large (+ limit_bytes, bytes or limit_pixels, width, height when known) |
        pdf_too_large (+ limit_bytes, bytes when known) | pdf_page_too_large (+ limit_bytes, bytes or limit_pixels, width, height:
        conservative raster bounds) |
        input_too_long (+ limit_characters, characters when known for text bound; limit_tokens, tokens when known for context bound)
+  500  internal_error (a bug; the server log has the traceback)
   501  image_support_unavailable (Pillow missing) | pdf_support_unavailable (required Poppler tool missing)
   502  model_output_not_json (+ errors, raw_output) | model_server_error
 """
