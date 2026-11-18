@@ -68,17 +68,18 @@ Answers are taken before the API's source check and conversions, so the score me
 | `images.sha256` | Checksums of the 597 page images. |
 | `score.py` | The scorer. |
 | `run.py` | Runs an fdem model served by vLLM on the benchmark and writes an answers file. |
+| `baselines/` | Runs the comparison models the same way and writes answers files. |
 
 Each row has these keys:
 
 - `id`.
 - `part`: the source, as in the table under Sources and licences. `set` holds the same value.
-- `arm`: the input given to the model when scored, `image` (the page image only) or `text`.
+- `arm`: the row's input type, `image` (the page image only) or `text`. Most models were given this input. `gemma-4-31b`, `llm-jp-4.1-8b`, `granite-4.2-8b`, `lfm2-1.2b-extract`, `gliner2.5-multi` and `clairic` take text only and were given the OCR text (`state`) on image rows.
 - `tags`: free-form labels such as language, source and capture type.
 - `template`, `family`: for the GOV.UK form rows only, the form and its group.
 - `hard_extra`: in `core.jsonl`, marks the 63 documents added because the 9B got something wrong on them. Leave them out for an unbiased estimate.
 - `image`: a path under `benchmark/`, or null.
-- `state`: the document text. For image rows it is OCR text, kept for reference and not sent to the model when scoring.
+- `state`: the document text. For image rows it is OCR text, sent only to the text-only models listed under `arm`.
 - `fields` and `gold`. A null gold means the document does not state the field. DRCD rows ask each question in the field's `instructions`, so a model that ignores instructions scores near zero there (NuExtract3 gets 1 of 947 right).
 - `alternatives` (optional): other answers accepted as right.
 
@@ -89,6 +90,8 @@ Each row has these keys:
 - `nuextract3`, `gemma-4-e4b`, `gemma-4-31b` (given the document text), `llm-jp-4.1-8b`, `granite-4.2-8b`, `lfm2-1.2b-extract`, `gliner2.5-multi`: other open models.
 - `clairic`: a hosted extraction API, given the document text.
 - `claude-haiku`, `claude-sonnet`, `gpt-6-luna`: hosted general models.
+
+`baselines/` has scripts that rerun each of these models as it was run here, and records each model's revision, engine, server command, prompt layout and decoding settings. See [baselines/README.md](baselines/README.md).
 
 ## How the held-back half was used
 
