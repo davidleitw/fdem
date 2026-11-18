@@ -1,0 +1,176 @@
+[
+  {
+    "id": "invoice",
+    "label": "Invoice",
+    "kind": "text",
+    "state": "From: Acme Trading Ltd.（宏達貿易有限公司）\nSubject: Invoice INV-1042\n\nInvoice date: 2026-04-17\nTotal due: NT$3,480\n\nLine items:\n- Blue notebooks — NT$1,200\n- Thermal paper rolls — NT$2,280",
+    "fields": {
+      "invoice_number": {
+        "type": "text",
+        "instructions": "Invoice identifier"
+      },
+      "company": {
+        "type": "text",
+        "instructions": "Supplier company name"
+      },
+      "invoice_date": {
+        "type": "date",
+        "instructions": "Invoice date"
+      },
+      "total_due": {
+        "type": "number",
+        "instructions": "Total amount due"
+      },
+      "items": {
+        "type": "list",
+        "instructions": "Invoice line items",
+        "items": {
+          "description": {
+            "type": "text",
+            "instructions": "Line item description"
+          },
+          "amount": {
+            "type": "number",
+            "instructions": "Line item amount"
+          }
+        }
+      },
+      "due_date": {
+        "type": "date",
+        "instructions": "Payment due date"
+      }
+    }
+  },
+  {
+    "id": "notice",
+    "label": "Chinese notice",
+    "kind": "text",
+    "state": "地下停車場施工公告\n施工日期：2026年11月12日\n施工時間：晚上8點開始\n預計施工時間：2小時。請住戶於開工前移車。",
+    "fields": {
+      "work_date": {
+        "type": "date",
+        "instructions": "Scheduled work date"
+      },
+      "start_time": {
+        "type": "time",
+        "instructions": "Scheduled start time"
+      },
+      "duration": {
+        "type": "duration",
+        "unit": "hours",
+        "instructions": "Expected work duration"
+      },
+      "move_cars_by": {
+        "type": "time",
+        "instructions": "Time by which residents must move their cars"
+      },
+      "contact_phone": {
+        "type": "text",
+        "instructions": "Phone number of the management office"
+      }
+    }
+  },
+  {
+    "id": "receipt",
+    "label": "Receipt photo",
+    "kind": "image",
+    "image": "receipt-la-poire.jpg",
+    "source": "rs-fcc6887343f8",
+    "fields": {
+      "merchant_name": {
+        "type": "text",
+        "instructions": "Name of the business that issued the receipt, as it identifies itself at the top of the receipt (brand or trading name); not the address, branch code or the payment processor."
+      },
+      "purchase_date": {
+        "type": "date",
+        "instructions": "Date of the purchase."
+      },
+      "total_amount": {
+        "type": "number",
+        "instructions": "Total amount paid for the purchase, including tax, as a number without currency."
+      },
+      "vat_amount": {
+        "type": "number",
+        "instructions": "Amount of VAT or sales tax charged."
+      },
+      "receipt_number": {
+        "type": "text",
+        "instructions": "The receipt, invoice or bill number that identifies this transaction."
+      },
+      "tax_registration_number": {
+        "type": "text",
+        "instructions": "The seller's VAT or tax registration number (TRN, VAT No., Tax ID)."
+      }
+    }
+  },
+  {
+    "id": "form",
+    "label": "Government form",
+    "kind": "image",
+    "image": "form-ll-ad01.png",
+    "source": "llad01-office-01",
+    "fields": {
+      "llp_name": {
+        "type": "text",
+        "instructions": "The full registered name of the limited liability partnership whose registered office address is changing."
+      },
+      "new_office_building": {
+        "type": "text",
+        "instructions": "The building name or number of the LLP's new registered office address."
+      },
+      "new_office_street": {
+        "type": "text",
+        "instructions": "The street of the LLP's new registered office address."
+      },
+      "new_office_street_line_2": {
+        "type": "text",
+        "instructions": "A second street line for the new registered office address, such as an estate or area name."
+      },
+      "new_office_post_town": {
+        "type": "text",
+        "instructions": "The post town of the LLP's new registered office address."
+      },
+      "new_office_county": {
+        "type": "text",
+        "instructions": "The county or region of the new registered office address."
+      },
+      "new_office_country": {
+        "type": "text",
+        "instructions": "The country of the new registered office address: England, Wales, Scotland or Northern Ireland."
+      }
+    }
+  },
+  {
+    "id": "business",
+    "label": "Business PDF page",
+    "kind": "image",
+    "image": "schedule-i-990.png",
+    "source": "eb-sched-i-rotary-club-ty2024",
+    "fields": {
+      "filer_ein": {
+        "type": "text",
+        "instructions": "The filer's 9-digit Employer Identification Number (EIN), digits only."
+      },
+      "filer_name": {
+        "type": "text",
+        "instructions": "The filer's business name, first line."
+      },
+      "tax_period_end_date": {
+        "type": "date",
+        "instructions": "Last day of the tax period."
+      },
+      "tax_year": {
+        "type": "number",
+        "instructions": "Tax year of the return."
+      },
+      "total_501c3_org_count": {
+        "type": "number",
+        "instructions": "Schedule I Part II line 2: number of 501(c)(3) organizations listed."
+      },
+      "total_other_org_count": {
+        "type": "number",
+        "instructions": "Schedule I Part II line 3: number of other organizations listed."
+      }
+    }
+  }
+]

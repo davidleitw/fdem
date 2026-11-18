@@ -1,0 +1,10 @@
+gradio==6.32.0
+spaces==0.52.1
+# Versions the image path was checked with on an RTX 5090 (2026-11-18); ZeroGPU accepts torch 2.8 to 2.13.
+torch==2.11.0
+transformers==5.20.2
+accelerate==1.15.0
+flash-linear-attention==0.6.0
+huggingface_hub==2.4.0
+pillow>=13.0
+fdem @ git+https://github.com/davidleitw/fdem@13fe943e0bc69b1def373b17fa76231f1bad1222
