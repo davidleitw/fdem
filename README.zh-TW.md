@@ -1,4 +1,7 @@
-# FDEM
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
+  <img alt="FDEM：讀文件、填有寫的欄位、說明沒寫的欄位" src="docs/images/banner-light.png">
+</picture>
 
 **FDEM**（Field-level Data Extraction Model，欄位資料擷取模型）從文件中擷取你指定的欄位。給它一份文件（文字、頁面圖片或 PDF 的某一頁）和欄位清單，它替每個欄位回一個值。文件沒寫的欄位回空值（null）並附上原因；沒把握時寧可留空，不亂猜。欄位名稱必須是英文，文件和答案可以是任何語言。
 

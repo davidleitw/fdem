@@ -1,4 +1,7 @@
-# FDEM
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
+  <img alt="FDEM: read the page, fill what's there, say what isn't" src="docs/images/banner-light.png">
+</picture>
 
 **Field-level Data Extraction Model.** Give it a document (text, a page image or a PDF page) and a list of fields. It returns one value per field. When the document does not state a field, the value is null and the response says why. When unsure, it leaves a field empty rather than guess. Field names must be English; the document and the answers can be in any language.
 
