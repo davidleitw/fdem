@@ -51,7 +51,8 @@ Requirements:
 - The transformers backend (`pip install "fdem[torch] @ git+https://github.com/davidleitw/fdem"`) reads text only.
 
 ```bash
-pip install git+https://github.com/davidleitw/fdem
+git clone https://github.com/davidleitw/fdem && cd fdem
+pip install .
 pip install vllm==0.33.0                                  # the version every published number was measured with
 MODEL_DIR=/path/to/fdem-9b ./examples/serve_vllm.sh      # vLLM on :8091, the fdem API on :8000
 ```

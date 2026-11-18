@@ -51,7 +51,8 @@
 - 只用 transformers 跑（`pip install "fdem[torch] @ git+https://github.com/davidleitw/fdem"`）只能讀文字，不能看圖。
 
 ```bash
-pip install git+https://github.com/davidleitw/fdem
+git clone https://github.com/davidleitw/fdem && cd fdem
+pip install .
 pip install vllm==0.33.0                                  # 公布的成績都是用這個版本量的
 MODEL_DIR=/path/to/fdem-9b ./examples/serve_vllm.sh      # vLLM 在 :8091，fdem 服務在 :8000
 ```
