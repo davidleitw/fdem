@@ -53,6 +53,8 @@ python benchmark/score.py fdem-9b.jsonl
 - Decoding is greedy.
 - The prompt version comes from the model's `fdem.json`.
 
+A rerun this way on one RTX 5090 took 4.5 minutes for fdem-9b and 2.5 minutes for fdem-4b. It gave the published answer on 5,350 (fdem-9b) and 5,346 (fdem-4b) of the 5,356 fields, and moved the English table by at most 3 fields per column.
+
 Answers are taken before the API's source check and conversions, so the score measures the model itself. For fdem-4b, answers also go through a type check: a date the model copied as written fails it and is scored as blank, although the API would have converted it.
 
 ## Files
