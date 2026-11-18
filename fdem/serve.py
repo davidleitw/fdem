@@ -116,13 +116,14 @@ answers[field][i] in every section.
                                      resolved from the reference date too, but are not flagged.
   dropped     {path: reason} values the model gave that were set to null or removed: wrong_type, missing (the model omitted the
               field), unreadable (the model's value was not valid JSON), not_in_source (no evidence in the material)
-  model       the model and prompt version in use. Text calls use the configured prompt; image calls use it too when it is general-v8-en, and general-v7-en otherwise.
+  model       the model and the prompt version in use (the same for text and image calls).
 
 Errors: {"error": {"code", "message", ...}}
   400  invalid_json | invalid_request (bad body, modality, page, state, fields or top-level min_confidence) | invalid_field (+ field) |
        too_many_fields | invalid_format (+ field) | invalid_reference_date | invalid_image | invalid_pdf | image_not_supported |
        page_out_of_range (+ page, pages)
   404  not_found
+  500  internal_error (a bug; the server log has the traceback)
   413  body_too_large (+ limit_bytes, bytes) | image_too_large (+ limit_bytes, bytes or limit_pixels, width, height when known) |
        pdf_too_large (+ limit_bytes, bytes when known) | pdf_page_too_large (+ limit_bytes, bytes or limit_pixels, width, height:
        conservative raster bounds) |
@@ -144,6 +145,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import traceback
 import warnings
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP, localcontext
@@ -654,7 +656,7 @@ def prompt_version_of(model_dir):
     try:
         version = json.loads(path.read_text())["prompt_version"]
     except (OSError, ValueError, KeyError, TypeError) as e:
-        raise ValueError(f"{path} must name the model's prompt_version; pass prompt_version explicitly otherwise") from e
+        raise ValueError(f"{path} must name the model's prompt_version; otherwise pass --prompt (prompt_version in Python)") from e
     if not isinstance(version, str) or version not in extract.PROMPTS:
         raise ValueError(f"{path}: unknown prompt_version {version!r}")
     return version
@@ -737,14 +739,11 @@ class Extractor:
             model_state = state if state.strip() else ""
         else:
             model_state = state
-        # Models trained before general-v8-en saw page images only under general-v7-en, whatever their text prompt.
-        image_prompt = (self.info["prompt_version"] if self.info["prompt_version"] in extract.CONTRACT_PROMPTS
-                        else extract.IMAGE_PROMPT_VERSION)
         try:
             model_fields = {k: model_spec(v) for k, v in fields.items()}
             if image_data is not None:
                 result = extract.extract_image(self.model, self.tokenizer, model_state, model_fields, image_data,
-                                               mime_type, image_prompt, logprobs=True, usage=generation_usage)
+                                               mime_type, self.info["prompt_version"], logprobs=True, usage=generation_usage)
             else:
                 result = extract.extract(self.model, self.tokenizer, self.device, model_state, model_fields,
                                          self.info["prompt_version"], logprobs=True, usage=generation_usage)
@@ -765,15 +764,15 @@ class Extractor:
         # A general-v8-en model that copied a value as written instead of its standard form: the exam counts that as
         # blank (enforce_contract), the API converts it in code as it always has.
         for path, value in result.get("contract_nulled", {}).items():
-            if cell := re.fullmatch(r"(.+)\[(\d+)\]\.(.+)", path):
-                result["answers"][cell[1]][int(cell[2])][cell[3]] = value
-            else:
+            if path in fields:
                 result["answers"][path] = value
+            elif cell := re.fullmatch(r"(.+)\[(\d+)\]\.(.+)", path):
+                result["answers"][cell[1]][int(cell[2])][cell[3]] = value
         reference = date.fromisoformat(body["reference_date"]) if "reference_date" in body else None
         confidence = {k: round(math.exp(lp), 4) for k, lp in result.get("lp_min", {}).items() if lp is not None}
         response = finish(result["answers"], result["dropped"], fields, state, reference,
                            confidence, body.get("min_confidence")) | {
-                          "model": self.info.copy() | ({"prompt_version": image_prompt} if image_data is not None else {}),
+                          "model": self.info.copy(),
                           "usage": {"prompt_tokens": result["prompt_tokens"],
                                     "cached_tokens": generation_usage.get("cached_tokens"),
                                     "output_tokens": result["output_tokens"]},
@@ -793,10 +792,13 @@ def main():
     parser.add_argument("--host", default="127.0.0.1")
     args = parser.parse_args()
 
-    if args.backend == "vllm":
-        extractor = Extractor.vllm(args.model, args.vllm_url, args.prompt)
-    else:
-        extractor = Extractor.transformers(args.model, prompt_version=args.prompt)
+    try:
+        if args.backend == "vllm":
+            extractor = Extractor.vllm(args.model, args.vllm_url, args.prompt)
+        else:
+            extractor = Extractor.transformers(args.model, prompt_version=args.prompt)
+    except (OSError, ValueError, extract.ModelServerError) as e:
+        raise SystemExit(f"fdem-serve: {e}") from e
     info = extractor.info
     warmup = extract.extract(extractor.model, extractor.tokenizer, extractor.device, "賣家：小林書店。",
                              {"seller": {"type": "text", "instructions": "賣家名稱"}}, info["prompt_version"])
@@ -854,6 +856,9 @@ def main():
                                              mode=body.get("mode"))
             except ExtractionError as e:
                 return self.fail(e.status, e.code, e.message, **e.extra)
+            except Exception:
+                traceback.print_exc()
+                return self.fail(500, "internal_error", "unexpected server error; see the server log")
             self.reply(200, response)
 
     # Limitation: the transformers backend handles one request at a time; vLLM batches concurrent requests.

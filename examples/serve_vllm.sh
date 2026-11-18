@@ -17,10 +17,12 @@ vllm serve "$MODEL_DIR" --host 127.0.0.1 --port "$VLLM_PORT" --dtype bfloat16 --
 vllm_pid=$!
 trap 'kill "$vllm_pid" 2>/dev/null || true; wait "$vllm_pid" 2>/dev/null || true' EXIT INT TERM
 
+ready=0
 for _ in {1..600}; do
-  curl --silent --fail --max-time 2 "http://127.0.0.1:$VLLM_PORT/v1/models" >/dev/null && break
+  curl --silent --fail --max-time 2 "http://127.0.0.1:$VLLM_PORT/v1/models" >/dev/null && { ready=1; break; }
   kill -0 "$vllm_pid" 2>/dev/null || { echo "vLLM exited before it became ready" >&2; exit 1; }
   sleep 1
 done
+[ "$ready" = 1 ] || { echo "vLLM not ready after 600 s" >&2; exit 1; }
 
 fdem-serve --backend vllm --model "$MODEL_DIR" --vllm-url "http://127.0.0.1:$VLLM_PORT" --port "$API_PORT"

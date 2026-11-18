@@ -39,7 +39,7 @@ def equal(answer, gold):
 
 
 def filled(answer):
-    return answer is not None and not (isinstance(answer, dict) and "conflict" in answer)
+    return answer not in (None, "", []) and not (isinstance(answer, dict) and "conflict" in answer)
 
 
 def verdict_key(set_name, doc, field, answer):
@@ -51,10 +51,10 @@ def judge(row, field, answer, verdicts):
     gold = row["gold"][field]
     if gold is None:
         return "false_fill" if filled(answer) else "empty_ok"
-    if not filled(answer):
-        return "blank"
     if any(equal(answer, g) for g in [gold] + row.get("alternatives", {}).get(field, [])):
         return "right"
+    if not filled(answer):
+        return "blank"
     tier = verdicts.get(verdict_key(row["set"], row["id"], field, answer))
     return "unreviewed" if tier is None else "wrong" if tier == "info_wrong" else "right"
 
@@ -68,8 +68,7 @@ def score(rows, answers, verdicts):
         group = next((g for g, parts in GROUPS.items() if row["part"] in parts), None)
         if line is None or group is None:
             continue
-        skipped = set(line.get("skipped_fields", ()))
-        outcomes = [judge(row, f, line["answers"].get(f), verdicts) for f in row["gold"] if f not in skipped]
+        outcomes = [judge(row, f, line["answers"].get(f), verdicts) for f in row["gold"]]
         totals[group].update(outcomes)
         totals[group]["docs"] += 1
         totals[group]["docs_all_right"] += all(o in ("right", "empty_ok") for o in outcomes)

@@ -32,6 +32,13 @@ class PublishedScores(unittest.TestCase):
         self.assertTrue(score.equal([1, "a"], [1.0, "A"]))
         self.assertFalse(score.filled({"conflict": ["1", "2"]}))
 
+    def test_empty_string_and_list_are_blanks_unless_the_gold_is_an_empty_list(self):
+        row = {"set": "s", "id": "d", "gold": {"name": "Acme", "items": [], "fax": None}}
+        self.assertEqual(score.judge(row, "name", "", {}), "blank")
+        self.assertEqual(score.judge(row, "fax", "", {}), "empty_ok")
+        self.assertEqual(score.judge(row, "fax", [], {}), "empty_ok")
+        self.assertEqual(score.judge(row, "items", [], {}), "right")
+
 
 if __name__ == "__main__":
     unittest.main()

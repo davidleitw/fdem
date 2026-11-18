@@ -1,7 +1,7 @@
 """Prompts, model calls and answer parsing for structured extraction.
 
 A request is material (text, a page image, or both) plus fields ({name: spec}); the model answers one JSON object.
-The API (serve.py) and the exam runner both call these functions, so a model is served exactly as it was evaluated.
+The API (serve.py) and the exam runner both call these functions, so a model is served with the prompt it was evaluated with.
 """
 
 import base64
@@ -16,7 +16,6 @@ from urllib.request import Request, urlopen
 
 from fdem.grounding import DURATION, ISO, TIME_ISO, conflict_values, grounded, normalize_date, valid_datetime, valid_time
 
-IMAGE_PROMPT_VERSION = "general-v7-en"  # models trained before general-v8-en saw page images only under general-v7-en
 MAX_NEW_TOKENS = 1024
 MAX_TOTAL_TOKENS = 16384  # prompt plus answer; longer inputs are rejected, never truncated
 TYPES = ("text", "number", "date", "time", "datetime", "duration", "list")
@@ -289,11 +288,11 @@ def fields_json(fields):
     return json.dumps(fields, ensure_ascii=False)
 
 
-def build_image_messages(tokenizer, state, fields, image, prompt_version=None):
+def build_image_messages(tokenizer, state, fields, image, prompt_version):
     """Conversation with one page image (an OpenAI content part), as in training: the image takes
     the material's place in the prompt version's user message, and any text of the material ("" for none) follows it
     on the next line. The material text passes through neutralize first."""
-    system, user = PROMPTS[IMAGE_PROMPT_VERSION if prompt_version is None else prompt_version]
+    system, user = PROMPTS[prompt_version]
     head, tail = (part.format(fields=fields_json(fields)) for part in user.split("{state}"))
     text = neutralize(state, tokenizer) if state else ""
     content = [{"type": "text", "text": head}, image]
