@@ -9,14 +9,14 @@
 - **Two open models.** `fdem-4b` and `fdem-9b` are fine-tuned from Qwen3.5-4B and Qwen3.5-9B. Both read text and page images.
 - **An HTTP API and a Python library** around the models.
   - Typed fields: text, number, date, time, datetime, duration, and lists of values or of table rows.
-  - Every answer is checked against the source text.
+  - Answers are checked against the source text whenever the request has text.
   - Dates, times and units are normalized.
-  - Each field comes back with the model's confidence and where the value appears in the text.
+  - Fields come back with the model's confidence and, for text, where the value appears.
 - **A public benchmark.** It has 1,422 documents, every model's answers, and the blind verdicts behind the scores, so each number below can be recomputed ([benchmark/](benchmark/)).
 
 ## Results
 
-The results come from the held-back half of the benchmark, English part. It has 343 documents: receipts, business PDFs, UK and US government forms, and UK company filings. The documents state 2,957 of the fields asked and leave 218 unstated. No model was chosen or tuned on these documents.
+The results come from the held-back half of the benchmark, English part. It has 343 documents: receipts, business PDFs, UK and US government forms, and UK company filings. The documents state 2,957 of the fields asked and leave 218 unstated. No model was trained on these documents; [benchmark/README.md](benchmark/README.md#how-the-held-back-half-was-used) says how they were used during development.
 
 ![Wrong or invented values per 100 fields](docs/images/results.svg)
 
@@ -35,7 +35,7 @@ Every model answered the same documents. Every answer that differs from the gold
 
 Here is how fdem compares with open models of 9B parameters or less:
 
-- **Strength.** It has the fewest wrong or invented values: 0.91 per 100 fields for fdem-9b, against 1.54 for NuExtract3 and 1.67 for the untrained Qwen3.5-9B. On fields the document does not state, it fills 5 of 218; the other models fill 19 to 39.
+- **Strength.** It has the fewest wrong or invented values: 0.91 per 100 fields for fdem-9b, against 1.54 for NuExtract3 and 1.67 for the untrained Qwen3.5-9B. On fields the document does not state, it fills 5 of 218. NuExtract3 and the untrained Qwen3.5 models fill 19 to 39, and Granite, LFM2 and GLiNER fill 48 to 119.
 - **Cost.** When unsure, it leaves the field blank. So it answers fewer stated fields than its base model: 2,878 against 2,915 for the 9B. `null_reasons` and `confidence` show which blanks deserve a second look.
 - **Limits.**
   - On photos and scans it sometimes misreads characters.
@@ -47,15 +47,18 @@ Here is how fdem compares with open models of 9B parameters or less:
 Requirements:
 
 - Python 3.12.
-- Page images and fast serving need a GPU with vLLM. The figures here were measured on one RTX 5090 (32 GB).
+- Page images and fast serving need an NVIDIA GPU on Linux with vLLM. Everything here was run on one RTX 5090 (32 GB), and `serve_vllm.sh` takes 90% of its memory. Smaller cards are untested; lower `--gpu-memory-utilization` and `--max-num-seqs` in the script to try one.
+- `MODEL_DIR` is a local folder with the weights and `fdem.json`.
+- PDF input needs Poppler (`apt install poppler-utils`).
 - The transformers backend (`pip install "fdem[torch] @ git+https://github.com/davidleitw/fdem"`) reads text only.
 
 ```bash
 git clone https://github.com/davidleitw/fdem && cd fdem
-pip install .
-pip install vllm==0.33.0                                  # the version every published number was measured with
+pip install . vllm==0.33.0                                # vLLM 0.33.0 measured every published number
 MODEL_DIR=/path/to/fdem-9b ./examples/serve_vllm.sh      # vLLM on :8091, the fdem API on :8000
 ```
+
+Both servers listen on 127.0.0.1 only. To reach the API from another machine, set `API_HOST=0.0.0.0` and put your own access control in front of it.
 
 Send a document and the fields you want:
 
@@ -108,18 +111,18 @@ More examples are in [examples/](examples/):
 
 `POST /v1/extract` takes these keys:
 
-- `fields` (required): up to 20 fields, each `{"type", "instructions"?, "items"?, "format"?, "decimals"?, "unit"?}`.
+- `fields` (required): up to 20 fields, each `{"type", "instructions"?, "items"?, "format"?, "decimals"?, "unit"?, "min_confidence"?}`.
 - The document, in one of these forms:
   - `state`, the text.
   - `image`, a PNG, JPEG or WebP in base64. Text may come along in `state`.
-  - `pdf`, together with `page` and `mode` (`text`, `image` or `image_text`).
+  - `pdf`, together with `page` and `mode` (`text`, `image` or `image_text`, the default).
 - `reference_date` (optional), used to resolve "tomorrow" or "5 Aug".
 - `min_confidence` (optional).
 
 | Response key | What it holds |
 |---|---|
 | `answers` | Every field, typed and normalized. Null when there is no usable value. |
-| `null_reasons` | Why each null is null: `not_stated`, or a reason recorded in `unresolved` or `dropped`. |
+| `null_reasons` | Why each null is null: `not_stated`, `items_removed` (every item of a list was removed), or a reason recorded in `unresolved` or `dropped`. |
 | `confidence` | 0 to 1, read from the model's own token probabilities. It ranks answers; it is not a calibrated probability. |
 | `spans` | Where each value appears in the text, as character offsets. |
 | `unresolved` | Something was found but could not be settled, such as conflicting values, a date like 05/03/2026, or a time without am/pm. |
@@ -135,9 +138,9 @@ The full contract, every limit and every error code are in the docstring of [fde
 | Model | Base | Prompt version | Note |
 |---|---|---|---|
 | fdem-4b | Qwen3.5-4B | `general-v8-en` | The field list comes before the document, so a batch with one schema reuses the cached field list |
-| fdem-9b | Qwen3.5-9B | `general-v7-en` | Fewest wrong values |
+| fdem-9b | Qwen3.5-9B | `general-v7-en` | Fewest wrong or invented values among open models of 9B or less |
 
-The weights will be published on Hugging Face. Each model folder holds an `fdem.json` that names the model's prompt version. The API reads it, so the model is always called the way it was trained.
+The weights will be published on Hugging Face. Each model folder holds an `fdem.json` that names the model's prompt version. The API reads it, so the model is always called the way it was trained. The weights are under Apache-2.0, as are the Qwen3.5 base models.
 
 ## Roadmap
 
@@ -159,6 +162,10 @@ Planned in this order, but not promised:
 pip install -e ".[torch]" pytest
 python -m pytest            # no GPU or model weights needed
 ```
+
+## Questions and bug reports
+
+Open an [issue](https://github.com/davidleitw/fdem/issues). To have a benchmark document removed, open an issue too.
 
 ## Licence
 

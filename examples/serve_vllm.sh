@@ -6,6 +6,7 @@ set -euo pipefail
 : "${MODEL_DIR:?Set MODEL_DIR to the model directory}"
 API_PORT=${API_PORT:-8000}
 VLLM_PORT=${VLLM_PORT:-8091}
+API_HOST=${API_HOST:-127.0.0.1}
 
 # --enable-prefix-caching reuses the shared opening (instructions plus field list) across documents of one schema;
 # --enable-prompt-tokens-details lets the API report cached tokens; the MTP setting speeds up generation.
@@ -25,4 +26,4 @@ for _ in {1..600}; do
 done
 [ "$ready" = 1 ] || { echo "vLLM not ready after 600 s" >&2; exit 1; }
 
-fdem-serve --backend vllm --model "$MODEL_DIR" --vllm-url "http://127.0.0.1:$VLLM_PORT" --port "$API_PORT"
+fdem-serve --backend vllm --model "$MODEL_DIR" --vllm-url "http://127.0.0.1:$VLLM_PORT" --host "$API_HOST" --port "$API_PORT"

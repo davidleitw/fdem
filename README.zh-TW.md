@@ -9,14 +9,14 @@
 - **兩個開放權重的模型。** `fdem-4b` 和 `fdem-9b`，分別從 Qwen3.5-4B 和 Qwen3.5-9B 微調而來。兩個都看得懂文字和頁面圖片。
 - **包在模型外面的 HTTP 服務和 Python 函式庫。**
   - 欄位有型別：文字、數字、日期、時間、日期時間、時間長度，以及值的清單或表格列。
-  - 每個答案都會拿回原文比對。
+  - 請求裡有文字時，每個答案都會拿回原文比對。
   - 日期、時間、單位會統一格式。
-  - 每個欄位都附上模型的把握程度，以及這個值在原文的位置。
+  - 每個欄位都附上模型的把握程度；有文字時，也附上這個值在原文的位置。
 - **公開的考卷。** 1,422 份文件，附上每個模型的答案和盲審判定，下面每個數字都能自己重算（[benchmark/](benchmark/)）。
 
 ## 成績
 
-這是考卷「保留那一半」的英文部分，共 343 份文件，包括收據、商業文件、英國和美國政府表單、英國公司財報。這些文件裡，有寫答案的欄位 2,957 個，沒寫的 218 個。挑選和調整模型時，都沒用過這些文件。
+這是考卷「保留那一半」的英文部分，共 343 份文件，包括收據、商業文件、英國和美國政府表單、英國公司財報。這些文件裡，有寫答案的欄位 2,957 個，沒寫的 218 個。沒有任何模型拿這些文件訓練過；開發過程中這些文件怎麼被用過，寫在 [benchmark/README.md](benchmark/README.md#how-the-held-back-half-was-used)。
 
 ![每 100 個欄位裡，錯的或亂填的有幾個](docs/images/results.svg)
 
@@ -35,7 +35,7 @@
 
 跟 9B 以下的開源模型比：
 
-- **強項：錯的和亂填的最少。** fdem-9b 每 100 個欄位錯或亂填 0.91 個；NuExtract3 是 1.54 個，原版 Qwen3.5-9B 是 1.67 個。文件沒寫的 218 個欄位，fdem 只填了 5 個，其他模型填了 19 到 39 個。
+- **強項：錯的和亂填的最少。** fdem-9b 每 100 個欄位錯或亂填 0.91 個；NuExtract3 是 1.54 個，原版 Qwen3.5-9B 是 1.67 個。文件沒寫的 218 個欄位，fdem 只填了 5 個；NuExtract3 和原版 Qwen3.5 填了 19 到 39 個，Granite、LFM2、GLiNER 填了 48 到 119 個。
 - **代價：比較常留空。** 沒把握的欄位它會留空，所以有寫的欄位答出來的比原版少（9B 是 2,878 對 2,915）。回應裡的 `null_reasons` 和 `confidence` 可以幫你找出值得再看一眼的空欄。
 - **限制：**
   - 照片和掃描件有時會看錯字。
@@ -47,15 +47,18 @@
 需要：
 
 - Python 3.12。
-- 看圖片和快速服務需要有 GPU 和 vLLM。這裡的數字都是在一張 RTX 5090（32 GB）上量的。
+- 看圖片和快速服務需要 Linux、NVIDIA 顯示卡和 vLLM。這裡的一切都在一張 RTX 5090（32 GB）上跑，`serve_vllm.sh` 會用掉它 90% 的記憶體。更小的顯示卡沒測過；想試的話，調低腳本裡的 `--gpu-memory-utilization` 和 `--max-num-seqs`。
+- `MODEL_DIR` 是本機上放權重和 `fdem.json` 的資料夾。
+- 讀 PDF 需要 Poppler（`apt install poppler-utils`）。
 - 只用 transformers 跑（`pip install "fdem[torch] @ git+https://github.com/davidleitw/fdem"`）只能讀文字，不能看圖。
 
 ```bash
 git clone https://github.com/davidleitw/fdem && cd fdem
-pip install .
-pip install vllm==0.33.0                                  # 公布的成績都是用這個版本量的
+pip install . vllm==0.33.0                                # 公布的成績都是用 vLLM 0.33.0 量的
 MODEL_DIR=/path/to/fdem-9b ./examples/serve_vllm.sh      # vLLM 在 :8091，fdem 服務在 :8000
 ```
+
+兩個服務都只聽本機（127.0.0.1）。要從別台機器連進來，設 `API_HOST=0.0.0.0`，並在前面自己加上存取控管。
 
 送一份文件和你要的欄位：
 
@@ -108,22 +111,23 @@ print(result["answers"], result["null_reasons"])
 
 `POST /v1/extract` 收這些欄位：
 
-- `fields`（必填）：最多 20 個欄位，每個寫成 `{"type", "instructions"?, "items"?, "format"?, "decimals"?, "unit"?}`。
+- `fields`（必填）：最多 20 個欄位，每個寫成 `{"type", "instructions"?, "items"?, "format"?, "decimals"?, "unit"?, "min_confidence"?}`。
   - `instructions` 是給模型的說明。
   - `format` 指定日期時間的寫法。
   - `decimals` 指定小數位數。
   - `unit` 指定時間長度的單位。
+  - `min_confidence` 只對這個欄位設把握門檻，蓋過全域的設定。
 - 文件，三種給法擇一：
   - `state`：文字。
   - `image`：base64 編碼的 PNG、JPEG 或 WebP，可以同時附上 `state` 文字。
-  - `pdf`：搭配 `page`（第幾頁）和 `mode`（`text` 用文字層、`image` 用頁面圖片、`image_text` 兩者都給）。
+  - `pdf`：搭配 `page`（第幾頁）和 `mode`（`text` 用文字層、`image` 用頁面圖片、`image_text` 兩者都給，這是預設）。
 - `reference_date`（選填）：文件的日期，用來把「明天」「8月5日」換成完整日期。
 - `min_confidence`（選填）：把握低於這個值的欄位改回空值。
 
 | 回應欄位 | 內容 |
 |---|---|
 | `answers` | 每個欄位的值，已轉成型別、統一格式。沒有可用的值就是空值。 |
-| `null_reasons` | 每個空值的原因：`not_stated`（文件沒寫），或 `unresolved`、`dropped` 裡記錄的原因。 |
+| `null_reasons` | 每個空值的原因：`not_stated`（文件沒寫）、`items_removed`（清單裡每一項都被拿掉），或 `unresolved`、`dropped` 裡記錄的原因。 |
 | `confidence` | 0 到 1，從模型自己輸出時的機率算出。適合拿來排序答案，但它不是「答對的機率」。 |
 | `spans` | 每個值在原文裡的字元位置。 |
 | `unresolved` | 文件裡有東西但沒辦法定案，例如前後矛盾的值、分不出月日順序的 05/03/2026、沒寫上午下午的「8點」。 |
@@ -139,9 +143,9 @@ print(result["answers"], result["null_reasons"])
 | 模型 | 底模 | 提示詞版本 | 說明 |
 |---|---|---|---|
 | fdem-4b | Qwen3.5-4B | `general-v8-en` | 欄位清單放在文件前面，同一份欄位清單批次處理很多文件時，欄位清單可以從快取重用 |
-| fdem-9b | Qwen3.5-9B | `general-v7-en` | 錯的最少 |
+| fdem-9b | Qwen3.5-9B | `general-v7-en` | 9B 以下的開源模型裡，錯的和亂填的最少 |
 
-權重會放在 Hugging Face。每個模型資料夾裡有一個 `fdem.json`，寫明這個模型訓練時用的提示詞版本。服務啟動時會自己讀，所以不會用錯提示詞。
+權重會放在 Hugging Face。每個模型資料夾裡有一個 `fdem.json`，寫明這個模型訓練時用的提示詞版本。服務啟動時會自己讀，所以不會用錯提示詞。權重採用 Apache-2.0，和 Qwen3.5 底模相同。
 
 ## 版本規劃
 
@@ -163,6 +167,10 @@ v0.1（現在）：
 pip install -e ".[torch]" pytest
 python -m pytest            # 不需要 GPU 或模型權重
 ```
+
+## 問題回報
+
+請開 [issue](https://github.com/davidleitw/fdem/issues)。要求移除考卷裡的某份文件，也請開 issue。
 
 ## 授權
 
