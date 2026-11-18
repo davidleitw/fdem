@@ -5,6 +5,7 @@ description = "Field-level Data Extraction Model: fill a list of typed fields fr
 readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
+authors = [{ name = "David Lei" }]
 dependencies = [
     "jinja2>=3.1.6",
     "pillow>=13.0",
