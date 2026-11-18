@@ -52,7 +52,7 @@
 
 ```bash
 pip install git+https://github.com/davidleitw/fdem
-pip install vllm
+pip install vllm==0.33.0                                  # the version every published number was measured with
 MODEL_DIR=/path/to/fdem-9b ./examples/serve_vllm.sh      # vLLM 在 :8091，fdem 服務在 :8000
 ```
 
