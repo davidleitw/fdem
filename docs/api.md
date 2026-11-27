@@ -37,7 +37,7 @@ Limits: 20 fields, 200,000 characters of text, 24 MiB per image or PDF, 16,384 t
 | `checked` | `text` if the value was checked against the document text; `unchecked` when the input was an image with no text. |
 | `model`, `usage` | The model name and prompt version; token counts (prompt, cached, output). |
 
-`GET /v1/health` reports whether the model server is ready and which prompt version is in use. The full contract, every limit and every error code are in the docstring of [fdem/serve.py](../fdem/serve.py).
+`GET /v1/health` reports whether the model server is ready and which prompt version is in use. Both endpoints, including their limits and error codes, are described in [openapi.yaml](openapi.yaml) and the docstring of [fdem/serve.py](../fdem/serve.py).
 
 ## Python library
 
@@ -55,6 +55,53 @@ print(result["answers"], result["null_reasons"])
 
 The result carries `answers`, `null_reasons`, `confidence` and `spans` as in the HTTP response. Without vLLM, the transformers backend (`pip install ".[torch]"`) also reads images and PDF pages from the released model folders. It handles one request at a time; fdem-4b took a median 5 s per benchmark page image on an RTX 5090.
 
+### Batch extraction
+
+```python
+results = extractor.extract_many(
+    {"seller": {"type": "text"}},
+    ["Seller: Acme.", {"image": Path("receipt.jpg").read_bytes()}],
+    max_workers=4,
+)
+for result in results:
+    if isinstance(result, Exception):
+        print(result)
+    else:
+        print(result["answers"])
+```
+
+Each document is a text string or a mapping of arguments to `extract()`, such
+as `image`, `pdf`, `page` or `reference_date`. The batch shares one field list
+and returns the usual responses or per-document exceptions in input order.
+With vLLM, the first document runs alone so later requests can reuse its
+prompt prefix when they share one. The rest run with at most `max_workers`
+concurrent requests (default 8). The transformers backend runs every document
+sequentially.
+
+### Fields from a schema
+
+```python
+from fdem import fields_from_json_schema
+
+fields = fields_from_json_schema({
+    "type": "object",
+    "properties": {
+        "invoice_date": {"type": "string", "format": "date", "description": "Date issued"},
+        "total_due": {"type": "number", "description": "Total amount due"},
+    },
+})
+```
+
+Use `fields_from_pydantic(Invoice)` for a Pydantic v2 model class. Pydantic is optional.
+Descriptions become field instructions. The helpers accept strings (including
+`date`, `time`, `date-time` and `duration`), numbers, integers, arrays of these
+types, and arrays of flat objects made of these scalar types. Numbers and
+integers both use fdem's `number` type. Duration fields use seconds by default.
+Set their `unit` to `months` or `years` for calendar durations. Unsupported
+shapes such as booleans, enums, unions (including Pydantic `Optional` types)
+and nested objects raise a `ValueError` that identifies the property. The
+generated fields use fdem's output rules, including nulls for missing values.
+
 ## Examples
 
 [examples/](../examples/) holds:
@@ -62,6 +109,7 @@ The result carries `answers`, `null_reasons`, `confidence` and `spans` as in the
 - `invoice.json`, a request with table rows.
 - `notice.json`, a Chinese notice: 晚上8點 (8 pm) comes back as `20:00`, and 2小時 (2 hours) as `2` because the request asks for hours.
 - `api_request.sh`, which sends one of these files to a running API: `./examples/api_request.sh examples/notice.json`.
+- [`extract.mjs`](../examples/extract.mjs) sends the sample invoice text and a base64 page image using only Node.js 18+ and `fetch`. Run `node examples/extract.mjs invoice.png` with a PNG, JPEG or WebP invoice page. Both HTTP examples use `API_URL` if set.
 - `library_example.py`, the Python library.
 
 ## Faster repeated requests

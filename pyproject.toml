@@ -28,7 +28,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [dependency-groups]
-test = ["pytest"]
+test = ["pytest", "PyYAML>=6.0"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

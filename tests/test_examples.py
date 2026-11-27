@@ -1,14 +1,20 @@
 """Offline checks that the files in examples/ match the API and the library."""
 
+import base64
 import contextlib
 import importlib.util
 import io
 import json
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
+from PIL import Image
 
 from fdem import serve
 
@@ -67,6 +73,47 @@ class ReleaseExamples(unittest.TestCase):
                     vllm.assert_not_called()
                 factory.return_value.extract.assert_called_once_with(**self.requests[name], **extra)
                 self.assertEqual(json.loads(stdout.getvalue()), result)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required for the JavaScript example")
+    def test_node_example_sends_text_and_base64_image_requests(self):
+        stub = """
+            const calls = [];
+            globalThis.fetch = async (url, options) => {
+                const body = JSON.parse(options.body);
+                calls.push({ url: String(url), method: options.method, headers: options.headers, body });
+                const answers = { invoice_number: body.image ? "INV-IMAGE" : "INV-TEXT" };
+                return { ok: true, json: async () => ({ answers }) };
+            };
+            await import("./examples/extract.mjs");
+            console.error(JSON.stringify(calls));
+        """
+        with tempfile.TemporaryDirectory() as directory:
+            image = Path(directory) / "invoice.png"
+            Image.new("RGB", (1, 1)).save(image)
+            run = subprocess.run(
+                ["node", "--input-type=module", "-e", stub, "--", "extract.mjs", str(image)],
+                cwd=EXAMPLES_DIR.parent,
+                env={**os.environ, "API_URL": "http://fdem.example:8000"},
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            self.assertEqual(run.returncode, 0, run.stderr)
+            encoded_image = base64.b64encode(image.read_bytes()).decode("ascii")
+
+        calls = json.loads(run.stderr)
+        self.assertEqual(len(calls), 2)
+        invoice = self.requests["invoice.json"]
+        for call, body in zip(calls, (invoice, {"fields": invoice["fields"], "image": encoded_image})):
+            self.assertEqual(call, {
+                "url": "http://fdem.example:8000/v1/extract",
+                "method": "POST",
+                "headers": {"Content-Type": "application/json"},
+                "body": body,
+            })
+            self.assertIsNone(serve.validate(call["body"]))
+        self.assertEqual([json.loads(line) for line in run.stdout.splitlines()],
+                         [{"invoice_number": "INV-TEXT"}, {"invoice_number": "INV-IMAGE"}])
 
 
 if __name__ == "__main__":

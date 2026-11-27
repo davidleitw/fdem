@@ -1,0 +1,718 @@
+openapi: 3.1.0
+info:
+  title: fdem extraction API
+  version: 0.1.0
+  description: |
+    HTTP API for extracting typed fields from document text, an image, or one
+    selected page of a PDF. The server loads the model before it starts; a
+    successful health response means the model warm-up completed.
+servers:
+  - url: http://127.0.0.1:8000
+    description: Local server (the default host and port)
+paths:
+  /v1/extract:
+    post:
+      operationId: extract
+      summary: Extract fields from document material
+      description: |
+        Send exactly one material variant: text (`state`), an image (`image`),
+        or a PDF (`pdf`). An image can include non-empty `state` as additional
+        text. PDF input cannot include `state`; `page` is one-based and
+        `mode` defaults to `image_text`. JSON `null` for `image`, `pdf`,
+        `page`, or `mode` is treated as absent by the server.
+
+        The encoded request body is limited to 200000 bytes for text-only
+        requests and 34603008 bytes (33 MiB) when image or PDF media is
+        present. Decoded images and PDFs are limited to 25165824 bytes (24
+        MiB). Text, including text extracted from a selected PDF page, is
+        limited to 200000 Python characters. The model context limit is
+        16384 tokens including the 1024-token answer budget. At most 20 fields
+        may be requested.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtractRequest'
+      responses:
+        '200':
+          description: Extraction completed. Every response section is present; PDF responses also contain `state`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtractResponse'
+        '400':
+          description: The request, media, PDF page, or backend image capability is invalid.
+          x-error-codes:
+            - invalid_json
+            - invalid_request
+            - invalid_field
+            - too_many_fields
+            - invalid_format
+            - invalid_reference_date
+            - invalid_image
+            - invalid_pdf
+            - image_not_supported
+            - page_out_of_range
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No such path (for example, a request with a non-empty query string).
+          x-error-codes:
+            - not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: The encoded body, media, rendered PDF page, or model input is too large.
+          x-error-codes:
+            - body_too_large
+            - image_too_large
+            - pdf_too_large
+            - pdf_page_too_large
+            - input_too_long
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Unexpected server error; the server log contains the traceback.
+          x-error-codes:
+            - internal_error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: An optional image or PDF dependency is unavailable.
+          x-error-codes:
+            - image_support_unavailable
+            - pdf_support_unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: The model server failed or returned output that was not a JSON object.
+          x-error-codes:
+            - model_output_not_json
+            - model_server_error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/health:
+    get:
+      operationId: health
+      summary: Check model readiness
+      responses:
+        '200':
+          description: The model loaded and passed its warm-up request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '404':
+          description: No such path (for example, a request with a non-empty query string).
+          x-error-codes:
+            - not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    ExtractRequest:
+      type: object
+      required:
+        - fields
+      description: |
+        `fields` is always required. The `anyOf` branches describe the three
+        accepted material variants. Unknown keys are ignored by the current
+        implementation, as are null values for optional media/page/mode keys.
+      properties:
+        state:
+          type: string
+          minLength: 1
+          maxLength: 200000
+          pattern: '\S'
+          description: |
+            Document text. It must contain at least one non-whitespace
+            character when supplied alone or alongside an image. It is not
+            allowed with a PDF. Python string length is capped at 200000.
+        image:
+          type:
+            - string
+            - 'null'
+          description: |
+            Base64 or a base64 data URL containing one PNG, JPEG (including
+            camera JPEG/MPO), or WebP image. HTTP JSON uses the string form.
+            Data URL types are `image/png`, `image/jpeg` and `image/webp` and
+            must match the decoded image. Decoded bytes are capped at
+            25165824; each edge is at most 10000 pixels and the image is at
+            most 40000000 pixels. Image input requires vLLM or a transformers
+            model folder with its image processor.
+        pdf:
+          type:
+            - string
+            - 'null'
+          description: |
+            Base64 or a base64 data URL (`application/pdf` or
+            `application/x-pdf`) containing one PDF. Decoded bytes are capped
+            at 25165824. Poppler extracts only the selected page's text; each
+            Poppler call has a 30-second timeout and a 25165824-byte stdout
+            cap. No OCR is run.
+        page:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          default: 1
+          description: Positive 1-based PDF page number; only valid with `pdf`.
+        mode:
+          type:
+            - string
+            - 'null'
+          enum:
+            - text
+            - image
+            - image_text
+            - null
+          default: image_text
+          description: |
+            PDF mode: `text` uses the page text layer, `image` sends the
+            rendered page, and `image_text` sends the image followed by its
+            text. A blank text layer falls back to an image. Rendering uses
+            the MediaBox at 200 DPI, subject to the same image byte,
+            dimension and pixel limits. Conservative rounding of the page
+            dimensions can reject a page near a limit. Backends without
+            vision require `text` mode and a nonblank text layer.
+        fields:
+          $ref: '#/components/schemas/FieldMap'
+        reference_date:
+          type: string
+          format: date
+          pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+          description: Optional document date (`YYYY-MM-DD`) used to resolve relative or yearless dates.
+        min_confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: |
+            Optional top-level confidence gate. An answer with a reading
+            below this threshold or with no reading becomes null with
+            `low_confidence`.
+      anyOf:
+        - title: Text input
+          required:
+            - state
+          properties:
+            image:
+              type: 'null'
+            pdf:
+              type: 'null'
+            page:
+              type: 'null'
+            mode:
+              type: 'null'
+        - title: Image input
+          required:
+            - image
+          properties:
+            image:
+              type: string
+              minLength: 1
+            pdf:
+              type: 'null'
+            page:
+              type: 'null'
+            mode:
+              type: 'null'
+        - title: PDF input
+          required:
+            - pdf
+          not:
+            required:
+              - state
+          properties:
+            pdf:
+              type: string
+              minLength: 1
+            image:
+              type: 'null'
+      examples:
+        - state: 'Seller: Kobayashi Bookstore. Total: 320 dollars.'
+          fields:
+            seller:
+              type: text
+              instructions: Seller name
+            total:
+              type: number
+    FieldMap:
+      type: object
+      minProperties: 1
+      maxProperties: 20
+      description: Field names are ASCII and contain at least one English letter.
+      propertyNames:
+        pattern: '^(?=[\s\S]*[A-Za-z])[\x00-\x7F]+$'
+      additionalProperties:
+        $ref: '#/components/schemas/FieldSpec'
+    FieldOptions:
+      type: object
+      properties:
+        instructions:
+          type: string
+          default: ''
+          description: Optional instruction passed to the model verbatim.
+        decimals:
+          type: integer
+          minimum: 0
+          maximum: 6
+          description: Number field or item precision; ties round away from zero.
+        unit:
+          type: string
+          enum: [seconds, minutes, hours, days, weeks, months, years]
+          description: Required target unit for duration fields or items.
+        format:
+          type: string
+          minLength: 1
+          description: |
+            Date permits `%Y`, `%m`, `%d`; time permits `%H`, `%M`, `%S`;
+            datetime permits all six. Other characters are kept literally.
+            For a list of scalar values, the format applies to each item.
+    ScalarFieldSpec:
+      required: [type]
+      properties:
+        type:
+          enum: [text, number, date, time, datetime, duration]
+        items: false
+      allOf:
+        - $ref: '#/components/schemas/FieldOptions'
+        - if: {properties: {type: {const: number}}}
+          else: {properties: {decimals: false}}
+        - if: {properties: {type: {const: duration}}}
+          then: {required: [unit]}
+          else: {properties: {unit: false}}
+        - if: {properties: {type: {enum: [date, time, datetime]}}}
+          else: {properties: {format: false}}
+        - if: {properties: {type: {const: date}}}
+          then: {properties: {format: {pattern: '^(?:[^%]|%[Ymd])+$'}}}
+        - if: {properties: {type: {const: time}}}
+          then: {properties: {format: {pattern: '^(?:[^%]|%[HMS])+$'}}}
+        - if: {properties: {type: {const: datetime}}}
+          then: {properties: {format: {pattern: '^(?:[^%]|%[YmdHMS])+$'}}}
+    ListFieldSpec:
+      required: [type]
+      properties:
+        type:
+          const: list
+        items:
+          description: A scalar type (default `text`) or a map of table columns to scalar specs.
+          oneOf:
+            - enum: [text, number, date, time, datetime, duration]
+            - type: object
+              minProperties: 1
+              propertyNames:
+                pattern: '^(?=[\s\S]*[A-Za-z])[\x00-\x7F]+$'
+              additionalProperties:
+                $ref: '#/components/schemas/ScalarFieldSpec'
+                properties:
+                  min_confidence: false
+      allOf:
+        - $ref: '#/components/schemas/FieldOptions'
+        - if: {required: [items], properties: {items: {const: number}}}
+          else: {properties: {decimals: false}}
+        - if: {required: [items], properties: {items: {const: duration}}}
+          then: {required: [unit]}
+          else: {properties: {unit: false}}
+        - if: {required: [items], properties: {items: {enum: [date, time, datetime]}}}
+          else: {properties: {format: false}}
+        - if: {required: [items], properties: {items: {const: date}}}
+          then: {properties: {format: {pattern: '^(?:[^%]|%[Ymd])+$'}}}
+        - if: {required: [items], properties: {items: {const: time}}}
+          then: {properties: {format: {pattern: '^(?:[^%]|%[HMS])+$'}}}
+        - if: {required: [items], properties: {items: {const: datetime}}}
+          then: {properties: {format: {pattern: '^(?:[^%]|%[YmdHMS])+$'}}}
+    FieldSpec:
+      oneOf:
+        - $ref: '#/components/schemas/ScalarFieldSpec'
+        - $ref: '#/components/schemas/ListFieldSpec'
+      properties:
+        min_confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Top-level field confidence gate that overrides the request's gate.
+    ExtractResponse:
+      type: object
+      required:
+        - answers
+        - confidence
+        - null_reasons
+        - spans
+        - unresolved
+        - inferred
+        - dropped
+        - checked
+        - model
+        - usage
+      description: |
+        Every base section is always present. `state` is additionally present
+        for PDF requests and is the exact selected-page text returned by
+        Poppler. A path is a field, `field[i]` list item, or
+        `field[i].column` table cell; list indices are preserved after a value
+        is removed.
+      properties:
+        answers:
+          $ref: '#/components/schemas/Answers'
+        confidence:
+          $ref: '#/components/schemas/Confidence'
+        null_reasons:
+          $ref: '#/components/schemas/NullReasons'
+        spans:
+          $ref: '#/components/schemas/Spans'
+        unresolved:
+          $ref: '#/components/schemas/Unresolved'
+        inferred:
+          $ref: '#/components/schemas/Inferred'
+        dropped:
+          $ref: '#/components/schemas/Dropped'
+        checked:
+          $ref: '#/components/schemas/Checked'
+        model:
+          $ref: '#/components/schemas/ModelInfo'
+        usage:
+          $ref: '#/components/schemas/Usage'
+        state:
+          type: string
+          maxLength: 200000
+          description: Exact selected PDF page text, present only for PDF input.
+      additionalProperties: false
+    Answers:
+      type: object
+      description: Every requested field, with normalized typed values or null. Lists retain original item positions.
+      additionalProperties:
+        $ref: '#/components/schemas/AnswerValue'
+    ScalarAnswer:
+      description: A scalar normalized answer, or null.
+      anyOf:
+        - type: string
+        - type: number
+        - type: 'null'
+    AnswerRow:
+      type: object
+      additionalProperties:
+        $ref: '#/components/schemas/ScalarAnswer'
+    AnswerValue:
+      description: A scalar answer or a list of scalar answers/table rows; booleans and nested lists are not returned.
+      anyOf:
+        - $ref: '#/components/schemas/ScalarAnswer'
+        - type: array
+          items:
+            anyOf:
+              - $ref: '#/components/schemas/ScalarAnswer'
+              - $ref: '#/components/schemas/AnswerRow'
+    Confidence:
+      type: object
+      additionalProperties:
+        type: number
+        minimum: 0
+        maximum: 1
+      description: |
+        Lowest model token probability for each field's value, rounded to
+        four decimals. A value with reason `not_stated` can include the
+        probability of the model's null token. Other nulls and fields with
+        unavailable readings have no entry.
+    NullReasons:
+      type: object
+      additionalProperties:
+        type: string
+        enum:
+          - not_stated
+          - conflict
+          - low_confidence
+          - order_unclear
+          - no_year
+          - no_day
+          - relative
+          - am_pm_unclear
+          - unparsed
+          - wrong_type
+          - missing
+          - unreadable
+          - not_in_source
+          - items_removed
+      description: |
+        Exactly one reason for every top-level field whose answer is null.
+        `not_stated` records a null from the model. `items_removed` means all
+        items of a nonempty list were removed. Other reasons have details
+        in `unresolved` or `dropped`.
+    Spans:
+      type: object
+      additionalProperties:
+        type: array
+        items:
+          type: array
+          prefixItems:
+            - type: integer
+              minimum: 0
+            - type: integer
+              minimum: 0
+          items: false
+          minItems: 2
+          maxItems: 2
+      description: |
+        Known occurrences in source order, with zero-based Python string
+        offsets and an exclusive end. For PDFs the offsets refer to the
+        response's `state`; for other inputs they refer to the request's
+        `state`. Values with no exact source location have no entry.
+    Unresolved:
+      type: object
+      additionalProperties:
+        $ref: '#/components/schemas/UnresolvedEntry'
+      description: Values found in the material but not settled; each entry is null in `answers`.
+    UnresolvedEntry:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          enum:
+            - conflict
+            - low_confidence
+            - order_unclear
+            - no_year
+            - no_day
+            - relative
+            - am_pm_unclear
+            - unparsed
+        found:
+          type: array
+          items:
+            type: string
+          description: Wording found in the document; omitted for low-confidence entries.
+        value:
+          $ref: '#/components/schemas/AnswerValue'
+          description: Converted answer that was gated by min_confidence.
+        confidence:
+          type:
+            - number
+            - 'null'
+          minimum: 0
+          maximum: 1
+        candidates:
+          type: array
+          items:
+            type: string
+        parts:
+          type: object
+          properties:
+            month:
+              type: integer
+            day:
+              type: integer
+          required:
+            - month
+            - day
+          additionalProperties: false
+      additionalProperties: false
+      allOf:
+        - if: {properties: {reason: {const: low_confidence}}}
+          then: {required: [value, confidence]}
+          else: {required: [found]}
+        - if: {properties: {reason: {enum: [order_unclear, am_pm_unclear]}}}
+          then: {required: [candidates]}
+        - if: {properties: {reason: {const: no_year}}}
+          then: {required: [parts]}
+    Inferred:
+      type: object
+      additionalProperties:
+        type: array
+        items:
+          $ref: '#/components/schemas/InferenceEntry'
+      description: Values kept in answers that depend on a documented inference such as am/pm or a reference year.
+    InferenceEntry:
+      type: object
+      required:
+        - reason
+        - found
+      properties:
+        reason:
+          type: string
+          enum:
+            - am_pm
+            - year_from_reference
+        found:
+          type: array
+          items:
+            type: string
+        readings:
+          type: array
+          items:
+            type: string
+      additionalProperties: false
+      if: {properties: {reason: {const: am_pm}}}
+      then: {required: [readings]}
+    Dropped:
+      type: object
+      additionalProperties:
+        type: string
+        enum:
+          - wrong_type
+          - missing
+          - unreadable
+          - not_in_source
+      description: Model values removed because they were missing, invalid, unreadable, or unsupported by the source.
+    Checked:
+      type: object
+      additionalProperties:
+        type: string
+        enum:
+          - text
+          - unchecked
+      description: Whether source checking used text. Image-only input is unchecked; no OCR is run.
+    ModelInfo:
+      type: object
+      required:
+        - model_id
+        - prompt_version
+        - backend
+      properties:
+        model_id:
+          type: string
+        prompt_version:
+          type: string
+        backend:
+          type: string
+          enum:
+            - vllm
+            - transformers
+        vllm_url:
+          type: string
+          format: uri
+        served_model_id:
+          type: string
+      additionalProperties: false
+      if: {properties: {backend: {const: vllm}}}
+      then: {required: [vllm_url, served_model_id]}
+      else: {properties: {vllm_url: false, served_model_id: false}}
+    Usage:
+      type: object
+      required:
+        - prompt_tokens
+        - cached_tokens
+        - output_tokens
+      properties:
+        prompt_tokens:
+          type:
+            - integer
+            - 'null'
+          minimum: 0
+        cached_tokens:
+          type:
+            - integer
+            - 'null'
+          minimum: 0
+        output_tokens:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+      description: Prompt/cache/output token counts; image prompt count may be null, and cached count is null for transformers.
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - model
+      properties:
+        status:
+          type: string
+          const: ready
+        model:
+          $ref: '#/components/schemas/ModelInfo'
+      additionalProperties: false
+    ErrorCode:
+      type: string
+      enum:
+        - invalid_json
+        - invalid_request
+        - invalid_field
+        - too_many_fields
+        - invalid_format
+        - invalid_reference_date
+        - invalid_image
+        - invalid_pdf
+        - image_not_supported
+        - page_out_of_range
+        - not_found
+        - body_too_large
+        - image_too_large
+        - pdf_too_large
+        - pdf_page_too_large
+        - input_too_long
+        - internal_error
+        - image_support_unavailable
+        - pdf_support_unavailable
+        - model_output_not_json
+        - model_server_error
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              $ref: '#/components/schemas/ErrorCode'
+            message:
+              type: string
+            field:
+              type: string
+            page:
+              type: integer
+              minimum: 1
+            pages:
+              type: integer
+              minimum: 1
+            limit_bytes:
+              type: integer
+              minimum: 0
+            bytes:
+              type: integer
+              minimum: 0
+            limit_characters:
+              type: integer
+              minimum: 0
+            characters:
+              type: integer
+              minimum: 0
+            limit_pixels:
+              type: integer
+              minimum: 0
+            width:
+              type: integer
+              minimum: 0
+            height:
+              type: integer
+              minimum: 0
+            limit_tokens:
+              type: integer
+              minimum: 0
+            tokens:
+              type: integer
+              minimum: 0
+            errors:
+              type: array
+              items:
+                type: string
+            raw_output:
+              type: string
+          additionalProperties: false
+      additionalProperties: false

@@ -149,6 +149,8 @@ import tempfile
 import time
 import traceback
 import warnings
+from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
@@ -785,6 +787,43 @@ class Extractor:
         if "pdf" in body:
             response["state"] = state
         return response
+
+    def extract_many(self, fields, documents, max_workers=8) -> list:
+        """Extract one shared field list from documents, preserving input order.
+
+        A document may be a state string, or a mapping of the document arguments accepted by
+        :meth:`extract` (for example ``{"state": text}`` or ``{"image": data}``).  Each
+        result is either the same response returned by ``extract`` or the exception raised for
+        that document.  vLLM runs the first request alone to seed its prompt cache, then runs
+        the remaining requests with at most ``max_workers`` workers; Transformers stays
+        sequential because its model is not safe to share across concurrent calls.
+        """
+        if type(max_workers) is not int or max_workers < 1:
+            raise ValueError("max_workers must be a positive integer")
+        documents = list(documents)
+        if not documents:
+            return []
+
+        def one(document):
+            try:
+                if isinstance(document, Mapping):
+                    request = dict(document)
+                    request["fields"] = fields
+                    return self.extract(**request)
+                return self.extract(state=document, fields=fields)
+            except Exception as error:
+                return error
+
+        if self.device != "vllm":
+            return [one(document) for document in documents]
+
+        results = [one(documents[0])]
+        remaining = documents[1:]
+        if remaining:
+            workers = min(max_workers, len(remaining))
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                results.extend(pool.map(one, remaining))
+        return results
 
 
 def main():
