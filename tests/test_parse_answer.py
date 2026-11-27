@@ -94,6 +94,47 @@ class ParseAnswer(unittest.TestCase):
         self.assertEqual(errors, ["nested_read: record", "wrong_type: record.owner.rank must be a number"])
         self.assertEqual(dropped, {"record.owner.rank": "wrong_type"})
 
+    def test_key_missing_its_closing_quote_is_repaired(self):
+        fields = {"contests[0].office": TEXT, "contests[0].columns[5]": TEXT, "jurisdiction": TEXT, "contests[0].columns[4]": TEXT}
+        raw = ('{"contests[0].office": "United States President", "contests[0].columns[5]: "Overvotes", '
+               '"jurisdiction": "Goshen County", "contests[0].columns[4]: "Write-Ins"}')
+        answers, errors, dropped = parse_answer(raw, fields)
+        self.assertEqual(answers, {"contests[0].office": "United States President", "contests[0].columns[5]": "Overvotes",
+                                   "jurisdiction": "Goshen County", "contests[0].columns[4]": "Write-Ins"})
+        self.assertEqual(errors, ["repaired_key: contests[0].columns[5]", "repaired_key: contests[0].columns[4]"])
+        self.assertEqual(dropped, {})
+
+    def test_repaired_key_with_an_unreadable_value(self):
+        fields = {"a[0]": NUM, "b": NUM}
+        answers, errors, dropped = parse_answer('{"a[0]:1O, "b": 2}', fields)
+        self.assertEqual(answers, {"a[0]": None, "b": 2})
+        self.assertEqual(errors, ["repaired_key: a[0]", "unreadable_value: a[0]"])
+        self.assertEqual(dropped, {"a[0]": "unreadable"})
+
+    def test_repair_prefers_the_longest_field_name(self):
+        fields = {"a": TEXT, "a[1]": TEXT}
+        answers, errors, _ = parse_answer('{"a": "x", "a[1]: "y"}', fields)
+        self.assertEqual(answers, {"a": "x", "a[1]": "y"})
+        self.assertEqual(errors, ["repaired_key: a[1]"])
+
+    def test_text_inside_a_string_value_is_not_repaired(self):
+        fields = {"note": TEXT, "name": TEXT}
+        fixed = '{"note": "see, \\"name: here", "name: "Ada"}'
+        answers, errors, _ = parse_answer(fixed, fields)
+        self.assertEqual(answers, {"note": 'see, "name: here', "name": "Ada"})
+        self.assertEqual(errors, ["repaired_key: name"])
+
+    def test_valid_output_is_unchanged_by_the_repair(self):
+        answers, errors, _ = parse_answer('{"note": "x, \\"name: y", "name": "Ada"}', {"note": TEXT, "name": TEXT})
+        self.assertEqual(answers, {"note": 'x, "name: y', "name": "Ada"})
+        self.assertEqual(errors, [])
+
+    def test_unrepairable_output_still_fails_as_before(self):
+        answers, errors, dropped = parse_answer('{"name: "Ada"', {"name": TEXT})
+        self.assertIsNone(answers)
+        self.assertTrue(errors[0].startswith("not_json:"))
+        self.assertEqual(dropped, {})
+
 
 if __name__ == "__main__":
     unittest.main()

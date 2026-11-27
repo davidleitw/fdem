@@ -499,6 +499,37 @@ def salvage(raw, fields):
     return None, []
 
 
+def repair_keys(raw, fields):
+    """Restore the closing quote of a key that is exactly a requested field name (`"a.b[5]: "x"` -> `"a.b[5]": "x"`).
+    Only at key positions (after "{" or "," outside any string); string values are copied untouched.
+    Return (repaired text, repaired field names)."""
+    names, out, i, last = sorted(fields, key=len, reverse=True), [], 0, ""
+    repaired = []
+    while i < len(raw):
+        c = raw[i]
+        if c == '"':
+            name = next((n for n in names if last in ("{", ",") and raw.startswith(f'"{n}:', i)), None)
+            if name:
+                out.append(f'"{name}": ')
+                repaired.append(name)
+                i += len(name) + 2
+                while i < len(raw) and raw[i] in " \t\r\n":
+                    i += 1
+                last = ":"
+                continue
+            j = i + 1  # copy the whole string token
+            while j < len(raw) and raw[j] != '"':
+                j += 2 if raw[j] == "\\" else 1
+            out.append(raw[i:j + 1])
+            i, last = j + 1, '"'
+            continue
+        out.append(c)
+        if not c.isspace():
+            last = c
+        i += 1
+    return "".join(out), repaired
+
+
 def parse_answer(raw, fields):
     """Strict parsing: do not strip ``` or guess values. Return (answers, errors, dropped).
     Output that is not a JSON object → answers is None. A missing or mistyped field → only that field becomes null and is
@@ -507,6 +538,11 @@ def parse_answer(raw, fields):
     try:
         data, unreadable = json.loads(raw), []
     except json.JSONDecodeError as e:
+        fixed, repaired = repair_keys(raw, fields)
+        if repaired:  # a key lost its closing quote (salvage would misread it as a bad value): read the repaired text, keep the defect in errors
+            answers, errors, dropped = parse_answer(fixed, fields)
+            if answers is not None:
+                return answers, [f"repaired_key: {n}" for n in repaired] + errors, dropped
         data, unreadable = salvage(raw, fields)
         if data is None:
             return None, [f"not_json: {e.msg}"], {}
