@@ -1,8 +1,5 @@
-<!-- Images use absolute URLs: the GitHub mobile app does not load relative image paths. -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/davidleitw/fdem/raw/master/docs/images/banner-dark.png">
-  <img alt="FDEM: read the page, fill what's there, say what isn't" src="https://github.com/davidleitw/fdem/raw/master/docs/images/banner-light.png">
-</picture>
+<!-- Plain Markdown images: the GitHub mobile app does not render picture elements. Each SVG switches to dark colours by itself. -->
+![FDEM: read the page, fill what's there, say what isn't](docs/images/banner-light.png)
 
 **English** | [中文說明](README.zh-TW.md)
 
@@ -12,10 +9,7 @@ Models: [fdem-4b](https://huggingface.co/davidleitw/fdem-4b), [fdem-9b](https://
 
 <!-- video: the launch video is being redone; add its link here -->
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/davidleitw/fdem/raw/master/docs/images/flow-dark.svg">
-  <img alt="How a request flows through fdem: you send a document and a field list, fdem builds the prompt, fdem-4b or fdem-9b answers each field, fdem checks and converts the answers, and you get typed answers, a reason for every null, where each value sits in the text, and confidence scores" src="https://github.com/davidleitw/fdem/raw/master/docs/images/flow-light.svg">
-</picture>
+![How a request flows through fdem: you send a document and a field list, fdem builds the prompt, fdem-4b or fdem-9b answers each field, fdem checks and converts the answers, and you get typed answers, a reason for every null, where each value sits in the text, and confidence scores](docs/images/flow.svg)
 
 ## What it does well
 
@@ -157,10 +151,7 @@ for result in extractor.extract_many(fields, invoices):
 
 Results come back in input order. The receipt has no invoice number, so that field is None. Up to 32 documents run at once (`max_workers`). Every document shares the start of its prompt (fdem's instructions, and on fdem-4b also your field list), so fdem sends that start once and the vLLM server reuses it. With fdem-4b on one RTX 5090, `extract_many` read 27 receipts per second this way instead of 20. The chart compares the vLLM server alone, with and without the cache, for fdem and NuExtract3. How it works: [docs/api.md](docs/api.md#faster-repeated-requests); all numbers: [docs/results.md](docs/results.md#one-field-list-over-many-documents).
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/davidleitw/fdem/raw/master/docs/images/cache-speed-dark.svg">
-  <img alt="Documents per second on 30 receipts as text with one field list, one RTX 5090: fdem-9b 6.7 without the cache and 12.3 with it; fdem-4b 21.7 and 32.3; NuExtract3 27.2 and 31.5" src="https://github.com/davidleitw/fdem/raw/master/docs/images/cache-speed-light.svg" width="720">
-</picture>
+![Documents per second on 30 receipts as text with one field list, one RTX 5090: fdem-9b 6.7 without the cache and 12.3 with it; fdem-4b 21.7 and 32.3; NuExtract3 27.2 and 31.5](docs/images/cache-speed.svg)
 
 ### 6. Page images and PDF pages
 

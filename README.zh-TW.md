@@ -1,8 +1,5 @@
-<!-- Images use absolute URLs: the GitHub mobile app does not load relative image paths. -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/davidleitw/fdem/raw/master/docs/images/banner-dark.png">
-  <img alt="FDEM：讀文件、填有寫的欄位、說明沒寫的欄位" src="https://github.com/davidleitw/fdem/raw/master/docs/images/banner-light.png">
-</picture>
+<!-- Plain Markdown images: the GitHub mobile app does not render picture elements. Each SVG switches to dark colours by itself. -->
+![FDEM：讀文件、填有寫的欄位、說明沒寫的欄位](docs/images/banner-light.png)
 
 [English](README.md) | **中文說明**
 
@@ -12,10 +9,7 @@
 
 <!-- video: the launch video is being redone; add its link here -->
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/davidleitw/fdem/raw/master/docs/images/flow-zh-dark.svg">
-  <img alt="一個請求在 fdem 裡的流程：你送出文件和欄位清單，fdem 組出 prompt，fdem-4b 或 fdem-9b 回答每個欄位，fdem 檢查並轉換答案，最後你拿到指定型別的答案、每個 null 的原因、每個值在原文裡的位置，以及 confidence 分數" src="https://github.com/davidleitw/fdem/raw/master/docs/images/flow-zh-light.svg">
-</picture>
+![一個請求在 fdem 裡的流程：你送出文件和欄位清單，fdem 組出 prompt，fdem-4b 或 fdem-9b 回答每個欄位，fdem 檢查並轉換答案，最後你拿到指定型別的答案、每個 null 的原因、每個值在原文裡的位置，以及 confidence 分數](docs/images/flow-zh.svg)
 
 ## 擅長什麼
 
@@ -157,10 +151,7 @@ for result in extractor.extract_many(fields, invoices):
 
 結果照輸入順序回來。收據沒有發票號碼，所以那一欄是 None。最多 32 份文件同時跑（`max_workers`）。每份文件的 prompt 開頭都一樣（fdem 的指示；用 fdem-4b 時還包括你的欄位清單），所以 fdem 先把這段開頭送一次，vLLM 伺服器之後每份文件都直接重用。在一張 RTX 5090 上用 fdem-4b，`extract_many` 每秒從 20 張收據變 27 張。下圖比較的是 vLLM 伺服器本身開和不開 cache 的速度，包括 fdem 和 NuExtract3。原理見 [docs/api.md](docs/api.md#faster-repeated-requests)，完整數字見 [docs/results.md](docs/results.md#one-field-list-over-many-documents)（英文）。
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/davidleitw/fdem/raw/master/docs/images/cache-speed-dark.svg">
-  <img alt="同一份欄位清單、30 張收據文字、一張 RTX 5090 上每秒處理的文件數：fdem-9b 不開 cache 6.7、開 cache 12.3；fdem-4b 21.7 和 32.3；NuExtract3 27.2 和 31.5" src="https://github.com/davidleitw/fdem/raw/master/docs/images/cache-speed-light.svg" width="720">
-</picture>
+![同一份欄位清單、30 張收據文字、一張 RTX 5090 上每秒處理的文件數：fdem-9b 不開 cache 6.7、開 cache 12.3；fdem-4b 21.7 和 32.3；NuExtract3 27.2 和 31.5](docs/images/cache-speed.svg)
 
 ### 6. 圖片和 PDF 頁面
 

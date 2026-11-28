@@ -293,10 +293,7 @@ Documents per second at 32 requests in flight, one RTX 5090, vLLM 0.33.0 with MT
 | 30 Companies House filings, 15 fields (prompts of 2,800 to 3,800 tokens) | 2.2 → 2.5 (1.15x) | 4.7 → 5.6 (1.19x) | 5.9 → 7.0 (1.17x) | 5.0 → 5.5 (1.10x) |
 | 30 English receipts as page images, 6 fields | 1.7 → 1.9 (1.12x) | 3.4 → 3.4 (1.00x) | 4.0 → 3.9 (0.99x) | 3.5 → 3.4 (0.97x) |
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/davidleitw/fdem/raw/master/docs/images/cache-speed-dark.svg">
-  <img alt="Documents per second on 30 receipts as text with one field list, one RTX 5090: fdem-9b 6.7 without the cache and 12.3 with it; fdem-4b 21.7 and 32.3; NuExtract3 27.2 and 31.5" src="https://github.com/davidleitw/fdem/raw/master/docs/images/cache-speed-light.svg" width="720">
-</picture>
+![Documents per second on 30 receipts as text with one field list, one RTX 5090: fdem-9b 6.7 without the cache and 12.3 with it; fdem-4b 21.7 and 32.3; NuExtract3 27.2 and 31.5](images/cache-speed.svg)
 
 Why the gains differ:
 
