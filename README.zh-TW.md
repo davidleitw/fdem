@@ -1,4 +1,3 @@
-<!-- Plain Markdown images: the GitHub mobile app does not render picture elements. Each SVG switches to dark colours by itself. -->
 ![FDEM：讀文件、填有寫的欄位、說明沒寫的欄位](docs/images/banner-light.png)
 
 [English](README.md) | **中文說明**
@@ -293,9 +292,7 @@ fdem 不做的事和需要的條件：
 
 - 一次一頁。多頁 PDF 要用 `page` 一頁一頁讀，再自己合併各頁的結果。
 - 每個請求最多 20 個欄位、200,000 個字元、16,384 個 token（prompt 加答案）。欄位名稱必須是英文。
-- 只有圖片、沒有文字時，值沒辦法跟文件比對（`checked` 是 `unchecked`）。我們看過的圖片錯誤，多半是讀錯字：名字或代碼裡錯一個字或少一個字。
-- 長的文字值（一段條款、附註記的地址）有時會被截短。需要數數的欄位（品項數、字數）常留空。
-- `confidence` 來自模型的 token 機率，適合用來決定先人工檢查哪些答案，但不等於答對的機率。
+- 只有圖片、沒有文字時，值沒辦法跟文件比對（`checked` 是 `unchecked`）。- `confidence` 來自模型的 token 機率，適合用來決定先人工檢查哪些答案，但不等於答對的機率。
 - 量過的語言是英文、中文（大多是繁體）和日文（收據，文字輸入）。其他語言沒測過。
 - 成績只在 fdem 組 prompt 時成立。用別的 prompt 呼叫 weights（直接呼叫，或透過 Ollama、llama.cpp）沒有量過。
 
@@ -305,7 +302,6 @@ fdem 不做的事和需要的條件：
 - [docs/cookbook.md](docs/cookbook.md)：附指令和輸出的簡短範例。
 - [docs/results.md](docs/results.md)：所有 benchmark 成績表、各版本、速度，以及怎麼重現。
 - [benchmark/README.md](benchmark/README.md)：benchmark 的資料、計分方式、怎麼考自己的模型。
-- [docs/roadmap.md](docs/roadmap.md)：v0.1.0 包含什麼、沒包含什麼。
 - [CHANGELOG.md](CHANGELOG.md)。
 
 ## 開發

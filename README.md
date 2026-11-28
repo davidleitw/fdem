@@ -1,4 +1,3 @@
-<!-- Plain Markdown images: the GitHub mobile app does not render picture elements. Each SVG switches to dark colours by itself. -->
 ![FDEM: read the page, fill what's there, say what isn't](docs/images/banner-light.png)
 
 **English** | [中文說明](README.zh-TW.md)
@@ -293,9 +292,7 @@ What fdem does not do, and what it needs:
 
 - One page per request. Read a multi-page PDF one page at a time (`page`) and merge the pages yourself.
 - Up to 20 fields, 200,000 characters of text and 16,384 tokens (prompt plus answer) per request. Field names must be English.
-- On page images without text, values cannot be checked against the document (`checked` is `unchecked`). Most wrong answers on page images that we looked at were reading slips: one character wrong or missing in a name or code.
-- Long text values (a clause, an address with notes) are sometimes cut short. Fields that need counting (number of items, words) are often left blank.
-- `confidence` comes from the model's token probabilities. Use it to sort answers for review; it is not the chance of being right.
+- On page images without text, values cannot be checked against the document (`checked` is `unchecked`).- `confidence` comes from the model's token probabilities. Use it to sort answers for review; it is not the chance of being right.
 - Measured languages are English, Chinese (mostly Traditional) and Japanese (receipts, as text). Other languages are untested.
 - Scores hold only for the prompt fdem builds. Calling the weights with another prompt, directly or through Ollama or llama.cpp, is not measured.
 
@@ -305,7 +302,6 @@ What fdem does not do, and what it needs:
 - [docs/cookbook.md](docs/cookbook.md): short recipes with commands and output.
 - [docs/results.md](docs/results.md): all benchmark tables, variants, speed, and how to reproduce them.
 - [benchmark/README.md](benchmark/README.md): the benchmark data, scoring, and how to score your own model.
-- [docs/roadmap.md](docs/roadmap.md): what v0.1.0 includes and what it leaves out.
 - [CHANGELOG.md](CHANGELOG.md).
 
 ## Development

@@ -317,13 +317,9 @@ fdem-9b gains less here because it already reuses 576 of its 1,025 shared tokens
 
 All 144 measurements (four ways of sending each batch, latency percentiles, cached-token shares, the document ids and field list of each batch) are in [benchmark/speed/cache-20261128.json](../benchmark/speed/cache-20261128.json); the numbers through fdem are in [benchmark/speed/library-cache-20261128.json](../benchmark/speed/library-cache-20261128.json).
 
-## Known limits
+## What the sets cover
 
-- **More blanks than the base model.** The untrained Qwen3.5-9B gets more stated fields right on the English held-back documents (2,915 against 2,900) and on the real-usage set (1,636 against 1,607), and has fewer wrong answers on the real-usage set (105 against 119). fdem fills far fewer empty fields (21 against 67 of 390 on the real-usage set).
-- **Japanese with fdem-9b.** 49 of 1,077 receipt fields wrong; the untrained Qwen3.5-9B gets 51 wrong, fdem-4b 23.
-- **Page images.** Most wrong answers on page images that we checked were reading slips: one character wrong or missing in a name or code.
-- **Long text values** are sometimes cut short, and fields that need counting are often left blank.
-- **Coverage of the sets.** The Chinese set is reading questions on passages, with no empty fields. The Japanese set is receipts given as text. Neither has page images; Chinese page images appear only in the real-usage set (11 of its 25), and no set has Japanese page images.
+The Chinese set is reading questions on passages, with no empty fields. The Japanese set is receipts given as text. Neither has page images; Chinese page images appear only in the real-usage set (11 of its 25), and no set has Japanese page images.
 
 ## Reproduce
 

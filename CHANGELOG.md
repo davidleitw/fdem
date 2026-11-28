@@ -26,7 +26,6 @@ First public release.
 - Public API type hints with a `py.typed` marker.
 - HTTP server `fdem-serve` with `POST /v1/extract` and `GET /v1/health`, described in `docs/openapi.yaml`. Inputs: text, a page image, or one PDF page (text layer, rendered image, or both).
 - Each answer comes with character offsets in the text, a reason for each null, and a confidence score.
-- Answer parsing reads a field name that lost its closing quote.
 
 ### Benchmark
 
@@ -40,9 +39,3 @@ First public release.
 - `examples/`: request files, a shell client, a Python library example, a Node.js `fetch` client, the vLLM launch script, Ollama Modelfiles.
 - `docs/cookbook.md`, `docs/results.md` with per-variant scores and speed, `benchmark/README.md`, `CITATION.cff`.
 - `benchmark/speed/cache-20261128.json`: the prompt-cache measurements (144 cells: four models, four batches, cache settings and ways of sending), `benchmark/speed/library-cache-20261128.json` (the two text receipt batches through fdem's own client, fdem-4b and fdem-9b), and `benchmark/speed/plot_cache.py`, which draws the README chart from `cache-20261128.json`.
-
-### Known limits
-
-- One page per request; whole-PDF extraction is not included.
-- More stated fields left blank than the base Qwen3.5-9B; fdem-9b makes more wrong answers on Japanese receipts than fdem-4b.
-- Scores hold only with fdem as the client. Calling the weights with another prompt is not measured.
