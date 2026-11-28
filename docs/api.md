@@ -1,3 +1,5 @@
+**English** | [中文](api.zh-TW.md)
+
 # The API and the Python library
 
 Start the model as in the [quick start](../README.md#quick-start). `examples/serve_vllm.sh` runs two processes: vLLM on port 8091, which runs the model, and the fdem API on port 8000, which builds the prompt and then checks and converts the answers. Both listen on 127.0.0.1 only. To reach the API from another machine, set `API_HOST=0.0.0.0` and put your own access control in front of it.
@@ -53,7 +55,7 @@ result = extractor.extract(
 print(result["answers"], result["null_reasons"])
 ```
 
-The result has the same keys as the HTTP response. Without vLLM, the transformers backend (`pip install ".[torch]"`) also reads images and PDF pages from the released model folders. It handles one request at a time; fdem-4b took a median 5 s per benchmark page image on an RTX 5090.
+The result has the same keys as the HTTP response. Without vLLM, the transformers backend (`pip install ".[torch]"`) also reads images and PDF pages from the released model folders. It handles one request at a time.
 
 `extract()` raises `fdem.ExtractionError`. Its `status` is the HTTP status, and `code`, `message` and `extra` correspond to the HTTP error body. The constructors raise `ValueError` for an unknown prompt version or a missing or invalid `fdem.json`, `OSError` for missing tokenizer files, or `fdem.extract.ModelServerError` (a `RuntimeError`) if the model server is unreachable or discovery fails to find exactly one usable model.
 
@@ -152,16 +154,31 @@ On Qwen3.5-based models this takes three things. `examples/serve_vllm.sh` and th
 
 1. `--enable-prefix-caching` keeps recently computed prompt starts.
 2. `--prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint`. Qwen3.5's recurrent layers keep one running state instead of an entry per token, and vLLM can reuse a start only where it saved that state. By default it saves the state every 576 tokens, more than the shared start of a short field list. These two flags let it save the state at the end of a shared start, in steps of 64 tokens.
-3. A priming request. The first time an `Extractor` sees a field list, it sends the shared start alone (1 output token) before the real request. Later requests with that field list continue from the saved state. This covers `extract()`, `extract_many()` and the HTTP API. Page images and PDF pages are not primed: the image is most of their prompt, and they gained little.
+3. A priming request. The first time an `Extractor` sees a field list, it sends the shared start alone (1 output token) before the real request. Later requests with that field list continue from the saved state. This covers `extract()`, `extract_many()` and the HTTP API. Page images and PDF pages are sent without priming: the image makes up most of their prompt.
+
+![Median prompt tokens on the English receipts as text: fdem-4b's shared start is 449 of 749 tokens and ends before 576, where vLLM saves the state with prefix caching alone, so nothing is reused that way; fdem-9b's is 1,025 of 1,515 and passes 576, so prefix caching alone reuses 576 tokens. With the two flags and one priming request, the state is saved at the end of each shared start.](images/cache-resume.svg)
 
 On 30 receipts as text with one field list, one RTX 5090, documents per second on the vLLM server alone went from 21.7 to 32.3 for fdem-4b and from 6.7 to 12.3 for fdem-9b. Every batch and model, with NuExtract3 under the same setup: [results.md](results.md#one-field-list-over-many-documents).
 
-The gain comes when requests overlap, as in `extract_many` or concurrent HTTP requests. Through `extract_many`, the priming request took fdem-4b from 20.4 to 27.5 documents per second on the English receipts. One request at a time does not get faster: fdem-4b's median went from 0.24 to 0.27 s per receipt, and fdem-9b's stayed the same.
+The gain comes when requests overlap, as in `extract_many` or concurrent HTTP requests. Through `extract_many`, the priming request took fdem-4b from 20.4 to 27.5 documents per second on the English receipts. Requests sent one at a time do not speed up.
 
 If you start vLLM with your own command, add the flags of steps 1 and 2 (and `--enable-prompt-tokens-details`, which fills `usage.cached_tokens`). Without them the priming request still goes out, once per field list, but short field lists reuse nothing. If you only ever send one request at a time, leave the flags out.
 
-fdem-9b also reuses the document: ask the same document for different field lists in separate requests, and the later requests skip recomputing most of it. On a page image, later field lists took about a quarter of the time of the first (measured on an earlier build of the 9B with the same layout, one RTX 5090).
+fdem-9b also reuses the document: ask the same document for different field lists in separate requests, and the later requests skip recomputing most of it.
 
 ## GPU
 
-All published vLLM numbers were measured on one RTX 5090 (32 GB) with vLLM 0.33.0. Smaller cards are untested; lower `--gpu-memory-utilization` and `--max-num-seqs` in `examples/serve_vllm.sh` to try one.
+All published vLLM numbers were measured on one RTX 5090 (32 GB) with vLLM 0.33.0. vLLM needs more GPU memory than the weights: it also holds the context of each request (prompt plus answer, up to 16,384 tokens) and its cache. The weights alone take:
+
+| Model | Weights | Runtime |
+|---|---|---|
+| fdem-9b | 19.3 GB | vLLM |
+| fdem-9b-FP8 | 14.0 GB | vLLM |
+| fdem-4b | 9.3 GB | vLLM |
+| fdem-4b-FP8 | 6.8 GB | vLLM |
+| fdem-9b-GGUF | Q8_0 9.5 GB or Q4_K_M 5.6 GB, plus the vision projector (0.92 GB) for page images | llama.cpp, Ollama, LM Studio |
+| fdem-4b-GGUF | Q8_0 4.5 GB or Q4_K_M 2.7 GB, plus the vision projector (0.68 GB) for page images | llama.cpp, Ollama, LM Studio |
+
+On a Mac with Apple Silicon, use the MLX copies with mlx-vlm ([cookbook](cookbook.md#mac-with-mlx)). How to run the GGUF files: [cookbook](cookbook.md#local-runtimes-through-the-generic-backend); the most GPU memory they used with llama-server on the RTX 5090: [results.md](results.md#speed).
+
+To try a smaller card with vLLM, start from a smaller model in the table and edit `examples/serve_vllm.sh`: lower `--max-num-seqs` (how many requests run at once, 32 there), and lower `--gpu-memory-utilization` (the share of the card vLLM takes, 0.90 there) if other programs use part of the card. Keep `--max-model-len` at 16384 or more; fdem's longest requests need it.

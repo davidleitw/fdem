@@ -30,7 +30,7 @@ pip install .
 
 ### 1. 啟動模型
 
-Linux 加 NVIDIA 顯示卡，用 vLLM 跑模型（光是 fdem-9b 的 weights 就有 19.3 GB，顯示卡比較小的話看英文的 [GPU](docs/api.md#gpu) 一節）：
+Linux 加 NVIDIA 顯示卡，用 vLLM 跑模型。光是 fdem-9b 的 weights 就有 19.3 GB，vLLM 還要再多用一些顯示卡記憶體，放每個請求的 prompt、答案和 cache。顯示卡比較小的話，改用 fdem-4b（9.3 GB），或縮小過的 FP8 版本 fdem-9b-FP8（14.0 GB）、fdem-4b-FP8（6.8 GB），把下面指令和程式裡的 `fdem-9b` 換成它的名字就好。這份說明裡 vLLM 的數字都是在一張 RTX 5090（32 GB）上量的。
 
 ```bash
 pip install . vllm==0.33.0
@@ -38,7 +38,9 @@ hf download davidleitw/fdem-9b --local-dir fdem-9b
 MODEL_DIR=fdem-9b ./examples/serve_vllm.sh        # vLLM 在 :8091，fdem 服務在 :8000
 ```
 
-等它印出 `ready:` 開頭的那一行，讓它保持執行，下面的步驟在另一個終端機、同一個資料夾裡做。沒有 NVIDIA 顯示卡的話，看下方「不用 vLLM」和「llama.cpp、Ollama、LM Studio 和 MLX」兩節。
+等它印出 `ready:` 開頭的那一行，讓它保持執行，下面的步驟在另一個終端機、同一個資料夾裡做。
+
+沒有 NVIDIA 顯示卡，或顯示卡記憶體不夠？GGUF 檔更小（Q4_K_M：9B 5.6 GB、4B 2.7 GB，讀頁面圖片另需視覺部分的檔案 0.92 GB 或 0.68 GB），可以用 llama.cpp、Ollama 或 LM Studio 跑。Apple Silicon 的 Mac 用 MLX 版本。兩種做法都在下方 [llama.cpp、Ollama、LM Studio 和 MLX](#llamacppollamalm-studio-和-mlx) 一節。想直接在 Python 裡跑模型，見 [不用 vLLM](#不用-vllm) 一節。
 
 ### 2. 從文件讀出欄位
 
@@ -69,7 +71,7 @@ print(result["null_reasons"])
 {'due_date': 'not_stated'}
 ```
 
-這張發票沒寫付款期限，所以 `due_date` 是 None，`null_reasons` 寫出原因：`not_stated`（文件沒寫）。金額 `NT$3,480` 轉成了數字 3480。結果裡還有 `spans`（每個值在文字裡的位置）和 `confidence`，每個 key 的說明見 [docs/api.md](docs/api.md#response)（英文）。
+這張發票沒寫付款期限，所以 `due_date` 是 None，`null_reasons` 寫出原因：`not_stated`（文件沒寫）。金額 `NT$3,480` 轉成了數字 3480。結果裡還有 `spans`（每個值在文字裡的位置）和 `confidence`，每個 key 的說明見 [docs/api.zh-TW.md](docs/api.zh-TW.md#response)。
 
 ### 3. 用 HTTP 送同一個請求
 
@@ -98,7 +100,7 @@ curl -s localhost:8000/v1/extract -H 'Content-Type: application/json' -d '{
 }
 ```
 
-`spans` 是在 `state` 裡的字元位置：第 8 到 16 個字元就是 `INV-1042`。圖片放在 `image`（base64），PDF 頁面放在 `pdf` 並用 `page` 指定頁碼，細節見 [docs/api.md](docs/api.md)。
+`spans` 是在 `state` 裡的字元位置：第 8 到 16 個字元就是 `INV-1042`。圖片放在 `image`（base64），PDF 頁面放在 `pdf` 並用 `page` 指定頁碼，細節見 [docs/api.zh-TW.md](docs/api.zh-TW.md)。
 
 ### 4. 描述欄位
 
@@ -148,9 +150,9 @@ for result in extractor.extract_many(fields, invoices):
 {'invoice_number': None, 'total_due': 180}
 ```
 
-結果照輸入順序回來。收據沒有發票號碼，所以那一欄是 None。最多 32 份文件同時跑（`max_workers`）。每份文件的 prompt 開頭都一樣（fdem 的指示；用 fdem-4b 時還包括你的欄位清單），所以 fdem 先把這段開頭送一次，vLLM 伺服器之後每份文件都直接重用。在一張 RTX 5090 上用 fdem-4b，`extract_many` 每秒從 20 張收據變 27 張。下圖比較的是 vLLM 伺服器本身開和不開 cache 的速度，包括 fdem 和 NuExtract3。原理見 [docs/api.md](docs/api.md#faster-repeated-requests)，完整數字見 [docs/results.md](docs/results.md#one-field-list-over-many-documents)（英文）。
+結果照輸入順序回來。收據沒有發票號碼，所以那一欄是 None。最多 32 份文件同時跑（`max_workers`）。每份文件的 prompt 開頭都一樣（fdem 的指示；用 fdem-4b 時還包括你的欄位清單），所以 fdem 先把這段開頭送一次，vLLM 伺服器之後每份文件都直接重用。在一張 RTX 5090 上用 fdem-4b，`extract_many` 每秒從 20 張收據變 27 張。下圖比較的是 vLLM 伺服器本身開和不開 cache 的速度，包括 fdem 和 NuExtract3。原理見 [docs/api.zh-TW.md](docs/api.zh-TW.md#faster-repeated-requests)，完整數字見 [docs/results.zh-TW.md](docs/results.zh-TW.md#one-field-list-over-many-documents)。
 
-![同一份欄位清單、30 張收據文字、一張 RTX 5090 上每秒處理的文件數：fdem-9b 不開 cache 6.7、開 cache 12.3；fdem-4b 21.7 和 32.3；NuExtract3 27.2 和 31.5](docs/images/cache-speed.svg)
+![同一份欄位清單、30 張收據文字、一張 RTX 5090 上每秒處理的文件數：fdem-9b 不開 cache 6.7、開 cache 12.3；fdem-4b 21.7 和 32.3；NuExtract3 27.2 和 31.5](docs/images/cache-speed-zh.svg)
 
 ### 6. 圖片和 PDF 頁面
 
@@ -185,11 +187,11 @@ print(fields)
 {'invoice_number': {'type': 'text', 'instructions': ''}, 'invoice_date': {'type': 'date', 'instructions': ''}, 'total_due': {'type': 'number', 'instructions': 'Total amount due'}}
 ```
 
-`fields_from_json_schema` 對 JSON Schema 做一樣的事。更多例子（中文文件、表格、收據、PDF 頁面）見 [docs/cookbook.md](docs/cookbook.md)（英文）。
+`fields_from_json_schema` 對 JSON Schema 做一樣的事。更多例子（中文文件、表格、收據、PDF 頁面）見 [docs/cookbook.zh-TW.md](docs/cookbook.zh-TW.md)。
 
 ### 不用 vLLM
 
-要在 Python 裡直接跑模型、不用 vLLM：先下載模型（`hf download davidleitw/fdem-4b --local-dir fdem-4b`），`pip install ".[torch]"` 之後，把 `Extractor.vllm(...)` 換成 `Extractor.transformers("fdem-4b")`；要用 HTTP 就跑 `fdem-serve --model fdem-4b --backend transformers`。這樣一次只處理一個請求：fdem-4b 在 RTX 5090 上處理一張 benchmark 頁面圖，中位數約 5 秒。
+要在 Python 裡直接跑模型、不用 vLLM：先下載模型（`hf download davidleitw/fdem-4b --local-dir fdem-4b`），`pip install ".[torch]"` 之後，把 `Extractor.vllm(...)` 換成 `Extractor.transformers("fdem-4b")`；要用 HTTP 就跑 `fdem-serve --model fdem-4b --backend transformers`。這樣一次只處理一個請求。
 
 ### llama.cpp、Ollama、LM Studio 和 MLX
 
@@ -218,7 +220,7 @@ fdem-serve --model fdem-4b --backend chat --server-kind lm-studio --server-url h
 
 每個 `fdem-serve` 都會在 port 8000 起 fdem 服務。執行環境列出不只一個模型時，用 `--server-model` 指定。Python 的寫法：`Extractor.chat("fdem-4b", server_url="http://127.0.0.1:8080/v1", server_kind="llama-server")`。
 
-公布的成績只在這種用法下成立，也就是由 fdem 當 client。直接拿自己的 prompt 呼叫 Ollama 或 llama.cpp，就跳過了訓練時的 prompt 和答案檢查，那樣的結果沒有量過。confidence 要靠執行環境回傳每個 token（模型讀寫文字的單位）的機率；沒有回傳時（例如 LM Studio），所有 `confidence` 都是 null，這時設了 `min_confidence` 門檻，所有填了值的欄位都會被擋掉。各環境的細節見 [docs/cookbook.md](docs/cookbook.md#local-runtimes-through-the-generic-backend) 和 [docs/api.md](docs/api.md#openai-compatible-chat-servers)。
+公布的成績只在這種用法下成立，也就是由 fdem 當 client。直接拿自己的 prompt 呼叫 Ollama 或 llama.cpp，就跳過了訓練時的 prompt 和答案檢查，那樣的結果沒有量過。confidence 要靠執行環境回傳每個 token（模型讀寫文字的單位）的機率；沒有回傳時（例如 LM Studio），所有 `confidence` 都是 null，這時設了 `min_confidence` 門檻，所有填了值的欄位都會被擋掉。各環境的細節見 [docs/cookbook.zh-TW.md](docs/cookbook.zh-TW.md#local-runtimes-through-the-generic-backend) 和 [docs/api.zh-TW.md](docs/api.zh-TW.md#openai-compatible-chat-servers)。
 
 ## 模型與版本
 
@@ -228,17 +230,17 @@ fdem-serve --model fdem-4b --backend chat --server-kind lm-studio --server-url h
 |---|---|---|---|---|---|
 | [fdem-9b](https://huggingface.co/davidleitw/fdem-9b) | Qwen3.5-9B | bf16 safetensors | vLLM 0.33.0、Transformers | 19.3 GB | [見下方](#成績) |
 | [fdem-4b](https://huggingface.co/davidleitw/fdem-4b) | Qwen3.5-4B | bf16 safetensors | vLLM 0.33.0、Transformers | 9.3 GB | [見下方](#成績) |
-| [fdem-9b-FP8](https://huggingface.co/davidleitw/fdem-9b-FP8)、[fdem-4b-FP8](https://huggingface.co/davidleitw/fdem-4b-FP8) | 同上 | FP8（llm-compressor FP8_DYNAMIC） | vLLM 0.33.0 | 14.0 GB、6.8 GB | [docs/results.md](docs/results.md#compressed-variants) |
-| [fdem-9b-GGUF](https://huggingface.co/davidleitw/fdem-9b-GGUF)、[fdem-4b-GGUF](https://huggingface.co/davidleitw/fdem-4b-GGUF) | 同上 | GGUF Q8_0 和 Q4_K_M，視覺部分 BF16 | llama.cpp、Ollama、LM Studio | Q8_0 9.5 GB、4.5 GB；Q4_K_M 5.6 GB、2.7 GB；視覺部分 0.92 GB、0.68 GB | [docs/results.md](docs/results.md#compressed-variants) |
+| [fdem-9b-FP8](https://huggingface.co/davidleitw/fdem-9b-FP8)、[fdem-4b-FP8](https://huggingface.co/davidleitw/fdem-4b-FP8) | 同上 | FP8（llm-compressor FP8_DYNAMIC） | vLLM 0.33.0 | 14.0 GB、6.8 GB | [docs/results.zh-TW.md](docs/results.zh-TW.md#compressed-variants) |
+| [fdem-9b-GGUF](https://huggingface.co/davidleitw/fdem-9b-GGUF)、[fdem-4b-GGUF](https://huggingface.co/davidleitw/fdem-4b-GGUF) | 同上 | GGUF Q8_0 和 Q4_K_M，視覺部分 BF16 | llama.cpp、Ollama、LM Studio | Q8_0 9.5 GB、4.5 GB；Q4_K_M 5.6 GB、2.7 GB；視覺部分 0.92 GB、0.68 GB | [docs/results.zh-TW.md](docs/results.zh-TW.md#compressed-variants) |
 | [fdem-9b-MLX-4bit](https://huggingface.co/davidleitw/fdem-9b-MLX-4bit)、[fdem-4b-MLX-4bit](https://huggingface.co/davidleitw/fdem-4b-MLX-4bit)、[fdem-4b-MLX-8bit](https://huggingface.co/davidleitw/fdem-4b-MLX-8bit) | 同上 | MLX 4-bit 和 8-bit | Apple Silicon 上的 mlx-vlm | 待測 | 待測 |
 
 <!-- pending: release run -->
 
-預設選 fdem-9b。放不下 9B、處理日文，或需要速度時選 fdem-4b：短文件共用同一份欄位清單時，它每秒讀的文件是 fdem-9b 的 2.6 到 3.1 倍（只算開了 prompt cache 的 vLLM 伺服器本身、一張 RTX 5090：英文收據每秒 32 對 12 張，日文收據 40 對 13 張）。FP8 在 Ada、Hopper、Blackwell 顯示卡上用 FP8 運算；在 A100 上 vLLM 只把 weights 存成 FP8，運算還是 16-bit。每個版本都有自己量出來的成績，列在 [docs/results.md](docs/results.md#compressed-variants)，不要直接套用 bf16 的成績。
+預設選 fdem-9b。放不下 9B、處理日文，或需要速度時選 fdem-4b：短文件共用同一份欄位清單時，它每秒讀的文件是 fdem-9b 的 2.6 到 3.1 倍（只算開了 prompt cache 的 vLLM 伺服器本身、一張 RTX 5090：英文收據每秒 32 對 12 張，日文收據 40 對 13 張）。FP8 在 Ada、Hopper、Blackwell 顯示卡上用 FP8 運算；在 A100 上 vLLM 只把 weights 存成 FP8，運算還是 16-bit。每個版本都有自己量出來的成績，列在 [docs/results.zh-TW.md](docs/results.zh-TW.md#compressed-variants)，不要直接套用 bf16 的成績。
 
 ## 成績
 
-每個模型考的都是同一批文件，跟標準答案不一致的答案都經過人工判定，判定的人不知道答案是哪個模型寫的。「答對、答錯、留空」算的是文件有寫的欄位；「沒寫卻填了」算的是文件沒寫、模型卻填了值的欄位；最後一欄是（答錯＋沒寫卻填了）每 100 個欄位的數量。所有模型在每份考卷上的成績和跑法，都在 [docs/results.md](docs/results.md)（英文）。
+每個模型考的都是同一批文件，跟標準答案不一致的答案都交給審查者判定，審查者看不到答案是哪個模型寫的。「答對、答錯、留空」算的是文件有寫的欄位；「沒寫卻填了」算的是文件沒寫、模型卻填了值的欄位；最後一欄是（答錯＋沒寫卻填了）每 100 個欄位的數量。所有模型在每份考卷上的成績和跑法，都在 [docs/results.zh-TW.md](docs/results.zh-TW.md)。
 
 **英文，保留的那一半**（343 份文件；有寫的欄位 2,957 個，沒寫的 218 個）。節錄：
 
@@ -270,11 +272,11 @@ fdem-serve --model fdem-4b --backend chat --server-kind lm-studio --server-url h
 
 clairic-flash 是 Cloudflare 的線上擷取模型，目前只答了 198 份裡的 142 份，它那一列只算這些文件。它的欄位格式表達不了某些欄位（幣別、文件類型、品項表格等），所以有 133 份文件沒問它這些欄位，這些欄位也不計入它的成績。因此它那一列不能直接跟其他列比。
 
-速度：一張 RTX 5090、vLLM 0.33.0，200 份 benchmark 文件都以文字送入、各用自己的欄位清單。fdem-4b 一次送一個請求時，每份中位數 0.345 秒；同時送 32 個請求時，每秒讀 11.4 份。fdem-9b 是 0.557 秒和每秒 5.6 份。FP8、GGUF 以及每個數字怎麼量的，見 [docs/results.md](docs/results.md#speed)（英文）。同一份欄位清單跑大量文件、開和不開 prompt cache 的比較：[docs/results.md](docs/results.md#one-field-list-over-many-documents)。
+速度：一張 RTX 5090、vLLM 0.33.0，200 份 benchmark 文件都以文字送入、各用自己的欄位清單。fdem-4b 一次送一個請求時，每份中位數 0.345 秒；同時送 32 個請求時，每秒讀 11.4 份。fdem-9b 是 0.557 秒和每秒 5.6 份。FP8、GGUF 以及每個數字怎麼量的，見 [docs/results.zh-TW.md](docs/results.zh-TW.md#speed)。同一份欄位清單跑大量文件、開和不開 prompt cache 的比較：[docs/results.zh-TW.md](docs/results.zh-TW.md#one-field-list-over-many-documents)。
 
 ## Benchmark
 
-[benchmark/](benchmark/README.md) 裡有兩份考卷、每個模型的答案、判定結果和計分程式，上面每個成績都能在沒有 GPU 的電腦上重算：
+[benchmark/](benchmark/README.zh-TW.md) 裡有兩份考卷、每個模型的答案、判定結果和計分程式，上面每個成績都能在沒有 GPU 的電腦上重算：
 
 ```bash
 python benchmark/score.py                                        # 保留的那一半，15 個模型
@@ -284,7 +286,7 @@ python benchmark/score.py --data benchmark/data/real-usage.jsonl # 真實使用�
 - **保留的那一半**：933 份文件（英文 343 份；繁體中文 DRCD 閱讀題文章 270 篇；日文 JaWildText 收據 320 張），其中 313 份是頁面圖片，15 個模型。
 - **真實使用情境集**：198 份文件（英文 140 份、中文 58 份），涵蓋商業、法律、政府和網頁文字，其中 25 份是頁面圖片，6 個模型。考卷定稿後修正了 32 個標準答案，受影響的答案都重新盲審過。
 
-fdem 沒有拿這些文件訓練過。頁面圖片放在 GitHub release 的 zip 裡，不在 git 裡。來源、授權和計分規則：[benchmark/README.md](benchmark/README.md)（英文）。
+fdem 沒有拿這些文件訓練過。頁面圖片放在 GitHub release 的 zip 裡，不在 git 裡。來源、授權和計分規則：[benchmark/README.zh-TW.md](benchmark/README.zh-TW.md)。
 
 ## 限制
 
@@ -292,17 +294,18 @@ fdem 不做的事和需要的條件：
 
 - 一次一頁。多頁 PDF 要用 `page` 一頁一頁讀，再自己合併各頁的結果。
 - 每個請求最多 20 個欄位、200,000 個字元、16,384 個 token（prompt 加答案）。欄位名稱必須是英文。
-- 只有圖片、沒有文字時，值沒辦法跟文件比對（`checked` 是 `unchecked`）。- `confidence` 來自模型的 token 機率，適合用來決定先人工檢查哪些答案，但不等於答對的機率。
+- 只有圖片、沒有文字時，值沒辦法跟文件比對（`checked` 是 `unchecked`）。
+- `confidence` 來自模型的 token 機率，適合用來決定先人工檢查哪些答案，但不等於答對的機率。
 - 量過的語言是英文、中文（大多是繁體）和日文（收據，文字輸入）。其他語言沒測過。
 - 成績只在 fdem 組 prompt 時成立。用別的 prompt 呼叫 weights（直接呼叫，或透過 Ollama、llama.cpp）沒有量過。
 
-## 文件（英文）
+## 文件
 
-- [docs/api.md](docs/api.md)：所有請求和回應的欄位、圖片和 PDF、Python 函式庫、各種 backend、prompt cache。HTTP API 的描述在 [docs/openapi.yaml](docs/openapi.yaml)。
-- [docs/cookbook.md](docs/cookbook.md)：附指令和輸出的簡短範例。
-- [docs/results.md](docs/results.md)：所有 benchmark 成績表、各版本、速度，以及怎麼重現。
-- [benchmark/README.md](benchmark/README.md)：benchmark 的資料、計分方式、怎麼考自己的模型。
-- [CHANGELOG.md](CHANGELOG.md)。
+- [docs/api.zh-TW.md](docs/api.zh-TW.md)：所有請求和回應的欄位、圖片和 PDF、Python 函式庫、各種 backend、prompt cache，以及各版本的大小和小顯示卡的 vLLM 設定。HTTP API 的描述在 [docs/openapi.yaml](docs/openapi.yaml)。
+- [docs/cookbook.zh-TW.md](docs/cookbook.zh-TW.md)：附指令和輸出的簡短範例。
+- [docs/results.zh-TW.md](docs/results.zh-TW.md)：所有 benchmark 成績表、各版本、速度，以及怎麼重現。
+- [benchmark/README.zh-TW.md](benchmark/README.zh-TW.md)：benchmark 的資料、計分方式、怎麼考自己的模型。
+- [CHANGELOG.zh-TW.md](CHANGELOG.zh-TW.md)。
 
 ## 開發
 
@@ -317,7 +320,7 @@ python -m pytest            # 不需要 GPU 或 model weights
 
 ## 授權
 
-程式碼和模型 weights 都採用 Apache-2.0（[LICENSE](LICENSE)），和 Qwen3.5 base model 相同。Benchmark 的文件沿用各自來源的授權，列在 [benchmark/README.md](benchmark/README.md#sources-and-licences)。
+程式碼和模型 weights 都採用 Apache-2.0（[LICENSE](LICENSE)），和 Qwen3.5 base model 相同。Benchmark 的文件沿用各自來源的授權，列在 [benchmark/README.zh-TW.md](benchmark/README.zh-TW.md#sources-and-licences)。
 
 ## 引用
 

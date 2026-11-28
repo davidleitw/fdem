@@ -1,3 +1,5 @@
+**English** | [中文](cookbook.zh-TW.md)
+
 # Cookbook
 
 Short recipes. Each starts from a running fdem API on port 8000 or the Python library, gives the exact command, and shows the shape of the output. Values depend on the model and the document; the shapes do not. Every key of a response is described in [api.md](api.md).
@@ -58,7 +60,7 @@ Output shape:
  "checked": {"merchant": "unchecked", "date": "unchecked", "total": "unchecked", "currency": "unchecked"}}
 ```
 
-With an image and no text, values cannot be checked against the document, so `checked` is `unchecked` and there are no `spans`. If you have OCR text for the page, send it in `state` along with the image.
+If you have OCR text for the page, send it in `state` along with the image, and fdem checks the values against that text. With the image alone, `checked` is `unchecked` and there are no `spans`.
 
 ## One PDF page
 
@@ -77,7 +79,7 @@ EOF
 ./examples/api_request.sh pdf_request.json
 ```
 
-The response carries the page text it used in `state`, and `spans` are offsets into that text. A multi-page document is one request per page; merging the pages is up to you.
+The response carries the page text it used in `state`, and `spans` are offsets into that text. Send a multi-page document one page per request and merge the results.
 
 ## Many documents with one field list
 

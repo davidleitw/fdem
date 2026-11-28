@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" role="img" aria-labelledby="title desc" xml:lang="zh-Hant">
+  <title id="title">同一份欄位清單、30 張收據文字</title>
+  <desc id="desc">fdem-9b：不開 cache 每秒 6.7 份文件，開 cache 12.3 份（1.84x）。fdem-4b：不開 cache 每秒 21.7 份，開 cache 32.3 份（1.49x）。NuExtract3：不開 cache 每秒 27.2 份，開 cache 31.5 份（1.16x）。</desc>
+  <style>.f-bg{fill:#ffffff}.s-bg{stroke:#ffffff}.f-no{fill:#eb6834}.s-no{stroke:#eb6834}.f-yes{fill:#2a78d6}.s-yes{stroke:#2a78d6}.f-primary{fill:#0b0b0b}.s-primary{stroke:#0b0b0b}.f-secondary{fill:#52514e}.s-secondary{stroke:#52514e}.f-muted{fill:#898781}.s-muted{stroke:#898781}.f-grid{fill:#e1e0d9}.s-grid{stroke:#e1e0d9}.f-baseline{fill:#c3c2b7}.s-baseline{stroke:#c3c2b7}@media (prefers-color-scheme: dark){.f-bg{fill:#0d1117}.s-bg{stroke:#0d1117}.f-no{fill:#d95926}.s-no{stroke:#d95926}.f-yes{fill:#3987e5}.s-yes{stroke:#3987e5}.f-primary{fill:#f0efec}.s-primary{stroke:#f0efec}.f-secondary{fill:#c3c2b7}.s-secondary{stroke:#c3c2b7}.f-muted{fill:#898781}.s-muted{stroke:#898781}.f-grid{fill:#30363d}.s-grid{stroke:#30363d}.f-baseline{fill:#484f58}.s-baseline{stroke:#484f58}}</style>
+  <rect width="720" height="300" rx="8" class="f-bg"/>
+  <g font-family="-apple-system, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif">
+    <text x="32" y="26" class="f-primary" font-size="16" font-weight="600">同一份欄位清單、30 張收據文字</text>
+    <text x="32" y="47" class="f-secondary" font-size="13">每秒文件數 · 一張 RTX 5090 · vLLM 0.33.0 · 同時 32 個請求</text>
+    <rect x="32" y="66" width="12" height="12" rx="3" class="f-no"/>
+    <text x="50" y="76" class="f-secondary" font-size="12">不開 cache</text>
+    <rect x="128" y="66" width="12" height="12" rx="3" class="f-yes"/>
+    <text x="146" y="76" class="f-secondary" font-size="12">開 cache（serve_vllm.sh 的參數＋先送一次共用開頭）</text>
+    <line x1="116" y1="90" x2="116" y2="256" class="s-baseline" stroke-width="1" shape-rendering="crispEdges"/>
+    <line x1="256" y1="90" x2="256" y2="256" class="s-grid" stroke-width="1" shape-rendering="crispEdges"/>
+    <line x1="396" y1="90" x2="396" y2="256" class="s-grid" stroke-width="1" shape-rendering="crispEdges"/>
+    <line x1="536" y1="90" x2="536" y2="256" class="s-grid" stroke-width="1" shape-rendering="crispEdges"/>
+    <text x="32" y="115" dominant-baseline="middle" class="f-primary" font-size="14">fdem-9b</text>
+    <path d="M 116 94 H 205.28 A 4 4 0 0 1 209.28 98 V 110 A 4 4 0 0 1 205.28 114 H 116 Z" class="f-no"/>
+    <text x="217.28" y="105" dominant-baseline="middle" class="f-primary" font-size="13" xml:space="preserve">6.7</text>
+    <path d="M 116 116 H 283.89 A 4 4 0 0 1 287.89 120 V 132 A 4 4 0 0 1 283.89 136 H 116 Z" class="f-yes"/>
+    <text x="295.89" y="127" dominant-baseline="middle" class="f-primary" font-size="13" xml:space="preserve">12.3  ·  1.84x</text>
+    <text x="32" y="175" dominant-baseline="middle" class="f-primary" font-size="14">fdem-4b</text>
+    <path d="M 116 154 H 415.70 A 4 4 0 0 1 419.70 158 V 170 A 4 4 0 0 1 415.70 174 H 116 Z" class="f-no"/>
+    <text x="427.70" y="165" dominant-baseline="middle" class="f-primary" font-size="13" xml:space="preserve">21.7</text>
+    <path d="M 116 176 H 564.75 A 4 4 0 0 1 568.75 180 V 192 A 4 4 0 0 1 564.75 196 H 116 Z" class="f-yes"/>
+    <text x="576.75" y="187" dominant-baseline="middle" class="f-primary" font-size="13" xml:space="preserve">32.3  ·  1.49x</text>
+    <text x="32" y="235" dominant-baseline="middle" class="f-primary" font-size="14">NuExtract3</text>
+    <path d="M 116 214 H 493.21 A 4 4 0 0 1 497.21 218 V 230 A 4 4 0 0 1 493.21 234 H 116 Z" class="f-no"/>
+    <text x="505.21" y="225" dominant-baseline="middle" class="f-primary" font-size="13" xml:space="preserve">27.2</text>
+    <path d="M 116 236 H 552.97 A 4 4 0 0 1 556.97 240 V 252 A 4 4 0 0 1 552.97 256 H 116 Z" class="f-yes"/>
+    <text x="564.97" y="247" dominant-baseline="middle" class="f-primary" font-size="13" xml:space="preserve">31.5  ·  1.16x</text>
+    <line x1="116" y1="256" x2="116" y2="260" class="s-muted" stroke-width="1" shape-rendering="crispEdges"/>
+    <text x="116" y="274" text-anchor="middle" class="f-muted" font-size="12">0</text>
+    <line x1="256" y1="256" x2="256" y2="260" class="s-muted" stroke-width="1" shape-rendering="crispEdges"/>
+    <text x="256" y="274" text-anchor="middle" class="f-muted" font-size="12">10</text>
+    <line x1="396" y1="256" x2="396" y2="260" class="s-muted" stroke-width="1" shape-rendering="crispEdges"/>
+    <text x="396" y="274" text-anchor="middle" class="f-muted" font-size="12">20</text>
+    <line x1="536" y1="256" x2="536" y2="260" class="s-muted" stroke-width="1" shape-rendering="crispEdges"/>
+    <text x="536" y="274" text-anchor="middle" class="f-muted" font-size="12">30</text>
+    <text x="361" y="294" text-anchor="middle" class="f-muted" font-size="12">每秒文件數</text>
+  </g>
+</svg>

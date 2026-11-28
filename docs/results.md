@@ -1,3 +1,5 @@
+**English** | [中文](results.zh-TW.md)
+
 # Results
 
 Two benchmark sets, both in [benchmark/](../benchmark/README.md):
@@ -126,7 +128,7 @@ Both fdem models were fixed before this set was answered, and no checkpoint was 
 | Japanese receipts: right / wrong / blank, filled empty | 1,026 / 49 / 2, 6 of 156 | 1,048 / 23 / 6, 8 of 156 |
 | Real-usage: right / wrong / blank, filled empty | 1,607 / 119 / 39, 21 of 390 | 1,573 / 126 / 66, 21 of 390 |
 
-The type contract: `general-v8-en` asks the model to write every value in its type's standard form (ISO dates, plain numbers). In the benchmark a fdem-4b value that breaks it, such as a date copied as written, counts as blank. The API converts such values in code instead, as it does for fdem-9b.
+The type contract: `general-v8-en` asks the model to write every value in its type's standard form (ISO dates, plain numbers). In the benchmark an fdem-4b value that breaks it, such as a date copied as written, counts as blank. The API converts such values in code instead, as it does for fdem-9b.
 
 The layout decides what the prompt cache can reuse: with fdem-9b, several requests on one document; with fdem-4b, many documents with one field list.
 
@@ -208,7 +210,7 @@ Each variant was converted from the bf16 release weights and scored on both sets
 
 ### Ollama
 
-Ollama runs the Q4_K_M GGUF with the Modelfiles in `examples/ollama/`. It was smoke-tested, not benchmarked: on 50 fixed held-back rows (the first 25 text rows and the first 25 page-image rows), the answers of Ollama 0.40.18 were compared with llama-server's answers from the same GGUF. A row counts as the same when every answer on it is identical.
+Ollama runs the Q4_K_M GGUF with the Modelfiles in `examples/ollama/`. It was smoke-tested on 50 fixed held-back rows (the first 25 text rows and the first 25 page-image rows): the answers of Ollama 0.40.18 were compared with llama-server's answers from the same GGUF. A row counts as the same when every answer on it is identical.
 
 | Model | Rows | Same answer as llama-server | Page images |
 |---|---|---|---|
@@ -313,13 +315,13 @@ Through fdem itself, on the same GPU with `examples/serve_vllm.sh`. These number
 | HTTP API, 32 requests at once, the same two batches | not measured | 26.9 and 39.7 | not measured | 11.0 and 11.9 |
 | One request at a time, median seconds per receipt (English / Japanese) | 0.237 / 0.159 | 0.272 / 0.186 | 0.413 / 0.268 | 0.415 / 0.264 |
 
-fdem-9b gains less here because it already reuses 576 of its 1,025 shared tokens without priming. The cache helps when requests overlap. One request at a time it does not: fdem-4b took 0.035 s longer per English receipt with the cache in use, and fdem-9b took the same time. The slowdown comes from the reuse, not from the flags (fdem-4b one at a time on the server alone: 0.235 s per English receipt without the cache, 0.236 s with the flags and no priming). If you only ever send one request at a time, start vLLM without `--prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint`.
+fdem-9b gains less here because it already reuses 576 of its 1,025 shared tokens without priming. The cache helps when requests overlap; requests sent one at a time do not speed up (last row). If you only ever send one request at a time, start vLLM without `--prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint`.
 
 All 144 measurements (four ways of sending each batch, latency percentiles, cached-token shares, the document ids and field list of each batch) are in [benchmark/speed/cache-20261128.json](../benchmark/speed/cache-20261128.json); the numbers through fdem are in [benchmark/speed/library-cache-20261128.json](../benchmark/speed/library-cache-20261128.json).
 
 ## What the sets cover
 
-The Chinese set is reading questions on passages, with no empty fields. The Japanese set is receipts given as text. Neither has page images; Chinese page images appear only in the real-usage set (11 of its 25), and no set has Japanese page images.
+The Chinese set is reading questions on passages, with no empty fields. The Japanese set is receipts given as text. Chinese page images are in the real-usage set (11 of its 25), and the Japanese documents are all text.
 
 ## Reproduce
 

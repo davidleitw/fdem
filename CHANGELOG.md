@@ -1,3 +1,5 @@
+**English** | [中文](CHANGELOG.zh-TW.md)
+
 # Changelog
 
 ## 0.1.0 (unreleased)

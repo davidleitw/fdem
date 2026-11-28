@@ -30,7 +30,7 @@ pip install .
 
 ### 1. Start the model
 
-On Linux with an NVIDIA GPU, run the model with vLLM (fdem-9b's weights alone are 19.3 GB; for a smaller card see [GPU](docs/api.md#gpu)):
+On Linux with an NVIDIA GPU, run the model with vLLM. fdem-9b's weights alone take 19.3 GB, and vLLM needs more GPU memory than the weights: it also holds the context of each request (prompt plus answer) and its cache. On a smaller GPU, use fdem-4b (9.3 GB) or a smaller FP8 copy of the weights, fdem-9b-FP8 (14.0 GB) or fdem-4b-FP8 (6.8 GB): put its name in place of `fdem-9b` in the commands and code below. Every vLLM number in this README was measured on one RTX 5090 (32 GB).
 
 ```bash
 pip install . vllm==0.33.0
@@ -38,7 +38,9 @@ hf download davidleitw/fdem-9b --local-dir fdem-9b
 MODEL_DIR=fdem-9b ./examples/serve_vllm.sh        # vLLM on :8091, the fdem API on :8000
 ```
 
-When it prints a line starting with `ready:`, leave it running and use a second terminal in the same folder for the steps below. No NVIDIA GPU? See [without vLLM](#without-vllm) and [llama.cpp, Ollama, LM Studio and MLX](#llamacpp-ollama-lm-studio-and-mlx).
+When it prints a line starting with `ready:`, leave it running and use a second terminal in the same folder for the steps below.
+
+No NVIDIA GPU, or not enough GPU memory? The GGUF files are smaller still (Q4_K_M: 5.6 GB for the 9B and 2.7 GB for the 4B, plus a vision projector of 0.92 GB or 0.68 GB for page images) and run in llama.cpp, Ollama or LM Studio. On a Mac with Apple Silicon, use the MLX copies. Both are in [llama.cpp, Ollama, LM Studio and MLX](#llamacpp-ollama-lm-studio-and-mlx). To run the model inside Python instead, see [without vLLM](#without-vllm).
 
 ### 2. Read fields from a document
 
@@ -189,7 +191,7 @@ print(fields)
 
 ### Without vLLM
 
-To run the model inside Python, without vLLM: download the model (`hf download davidleitw/fdem-4b --local-dir fdem-4b`), `pip install ".[torch]"`, and use `Extractor.transformers("fdem-4b")` in place of `Extractor.vllm(...)`, or `fdem-serve --model fdem-4b --backend transformers` for the HTTP API. This runs one request at a time: fdem-4b took a median 5 s per benchmark page image on an RTX 5090.
+To run the model inside Python, without vLLM: download the model (`hf download davidleitw/fdem-4b --local-dir fdem-4b`), `pip install ".[torch]"`, and use `Extractor.transformers("fdem-4b")` in place of `Extractor.vllm(...)`, or `fdem-serve --model fdem-4b --backend transformers` for the HTTP API. This runs one request at a time.
 
 ### llama.cpp, Ollama, LM Studio and MLX
 
@@ -292,13 +294,14 @@ What fdem does not do, and what it needs:
 
 - One page per request. Read a multi-page PDF one page at a time (`page`) and merge the pages yourself.
 - Up to 20 fields, 200,000 characters of text and 16,384 tokens (prompt plus answer) per request. Field names must be English.
-- On page images without text, values cannot be checked against the document (`checked` is `unchecked`).- `confidence` comes from the model's token probabilities. Use it to sort answers for review; it is not the chance of being right.
+- On page images without text, values cannot be checked against the document (`checked` is `unchecked`).
+- `confidence` comes from the model's token probabilities. Use it to sort answers for review; it is not the chance of being right.
 - Measured languages are English, Chinese (mostly Traditional) and Japanese (receipts, as text). Other languages are untested.
 - Scores hold only for the prompt fdem builds. Calling the weights with another prompt, directly or through Ollama or llama.cpp, is not measured.
 
 ## Documentation
 
-- [docs/api.md](docs/api.md): every request and response key, images and PDFs, the Python library, backends, and the prompt cache. [docs/openapi.yaml](docs/openapi.yaml) describes the HTTP API.
+- [docs/api.md](docs/api.md): every request and response key, images and PDFs, the Python library, backends, the prompt cache, and model sizes and vLLM settings for smaller GPUs. [docs/openapi.yaml](docs/openapi.yaml) describes the HTTP API.
 - [docs/cookbook.md](docs/cookbook.md): short recipes with commands and output.
 - [docs/results.md](docs/results.md): all benchmark tables, variants, speed, and how to reproduce them.
 - [benchmark/README.md](benchmark/README.md): the benchmark data, scoring, and how to score your own model.

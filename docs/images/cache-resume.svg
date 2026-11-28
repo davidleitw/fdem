@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" viewBox="0 0 720 320" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">Where the cache can resume</title>
+  <desc id="desc">Median prompt tokens on the English receipts sent as text. fdem-4b: the shared start (instructions and field list) is 449 of 749 tokens and ends before 576 tokens, where vLLM saves the state with prefix caching alone, so that reuses nothing. fdem-9b: the shared start (instructions) is 1,025 of 1,515 tokens and passes 576, so prefix caching alone reuses 576 tokens. With the two flags and one priming request, the state is saved at the end of the shared start and all of it is reused.</desc>
+  <style>.f-bg{fill:#ffffff}.s-bg{stroke:#ffffff}.f-no{fill:#eb6834}.s-no{stroke:#eb6834}.f-yes{fill:#2a78d6}.s-yes{stroke:#2a78d6}.f-primary{fill:#0b0b0b}.s-primary{stroke:#0b0b0b}.f-secondary{fill:#52514e}.s-secondary{stroke:#52514e}.f-muted{fill:#898781}.s-muted{stroke:#898781}.f-grid{fill:#e1e0d9}.s-grid{stroke:#e1e0d9}.f-baseline{fill:#c3c2b7}.s-baseline{stroke:#c3c2b7}@media (prefers-color-scheme: dark){.f-bg{fill:#0d1117}.s-bg{stroke:#0d1117}.f-no{fill:#d95926}.s-no{stroke:#d95926}.f-yes{fill:#3987e5}.s-yes{stroke:#3987e5}.f-primary{fill:#f0efec}.s-primary{stroke:#f0efec}.f-secondary{fill:#c3c2b7}.s-secondary{stroke:#c3c2b7}.f-muted{fill:#898781}.s-muted{stroke:#898781}.f-grid{fill:#30363d}.s-grid{stroke:#30363d}.f-baseline{fill:#484f58}.s-baseline{stroke:#484f58}}.f-onbar{fill:#ffffff}</style>
+  <rect width="720" height="320" rx="8" class="f-bg"/>
+  <g font-family="-apple-system, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif">
+    <text x="32" y="26" class="f-primary" font-size="16" font-weight="600">Where the cache can resume</text>
+    <text x="32" y="47" class="f-secondary" font-size="13">Median prompt tokens · English receipts as text · each bar is one whole prompt</text>
+    <rect x="32" y="66" width="12" height="12" rx="3" class="f-yes"/>
+    <text x="50" y="76" class="f-secondary" font-size="12">Shared start: the same for every document read with one field list</text>
+    <rect x="500" y="66" width="12" height="12" rx="3" class="f-grid"/>
+    <text x="518" y="76" class="f-secondary" font-size="12">Rest of the prompt</text>
+    <line x1="38" y1="87" x2="38" y2="101" class="s-no" stroke-width="2" stroke-dasharray="4 3"/>
+    <text x="50" y="98" class="f-secondary" font-size="12">Prefix caching alone: the state is saved every 576 tokens</text>
+    <path d="M 33 112 H 43 L 38 119 Z" class="f-primary"/>
+    <text x="50" y="120" class="f-secondary" font-size="12">With the two flags and one priming request: the state is saved at the end of the shared start</text>
+    <text x="116" y="146" text-anchor="middle" class="f-muted" font-size="12">0</text>
+    <text x="323.36" y="146" text-anchor="middle" class="f-muted" font-size="12">576</text>
+    <text x="530.72" y="146" text-anchor="middle" class="f-muted" font-size="12">1,152</text>
+    <text x="32" y="178" dominant-baseline="middle" class="f-primary" font-size="14">fdem-4b</text>
+    <rect x="116" y="168" width="161.64" height="20" class="f-yes"/>
+    <path d="M 277.64 168 H 381.64 A 4 4 0 0 1 385.64 172 V 184 A 4 4 0 0 1 381.64 188 H 277.64 Z" class="f-grid"/>
+    <text x="271.64" y="179" text-anchor="end" dominant-baseline="middle" class="f-onbar" font-size="13">449</text>
+    <text x="393.64" y="179" dominant-baseline="middle" class="f-primary" font-size="13">749</text>
+    <line x1="323.36" y1="156" x2="323.36" y2="190" class="s-no" stroke-width="2" stroke-dasharray="4 3"/>
+    <line x1="530.72" y1="156" x2="530.72" y2="190" class="s-no" stroke-width="2" stroke-dasharray="4 3"/>
+    <path d="M 272.64 158 H 282.64 L 277.64 165 Z" class="f-primary"/>
+    <text x="116" y="208" class="f-secondary" font-size="12">Instructions and the field list, then the document</text>
+    <text x="116" y="224" class="f-primary" font-size="12">Prefix caching alone: nothing reused · two flags + priming: all 449 reused</text>
+    <text x="32" y="260" dominant-baseline="middle" class="f-primary" font-size="14">fdem-9b</text>
+    <rect x="116" y="250" width="369.00" height="20" class="f-yes"/>
+    <path d="M 485 250 H 657.40 A 4 4 0 0 1 661.4 254 V 266 A 4 4 0 0 1 657.40 270 H 485 Z" class="f-grid"/>
+    <text x="479.00" y="261" text-anchor="end" dominant-baseline="middle" class="f-onbar" font-size="13">1,025</text>
+    <text x="669.40" y="261" dominant-baseline="middle" class="f-primary" font-size="13">1,515</text>
+    <line x1="323.36" y1="238" x2="323.36" y2="272" class="s-no" stroke-width="2" stroke-dasharray="4 3"/>
+    <line x1="530.72" y1="238" x2="530.72" y2="272" class="s-no" stroke-width="2" stroke-dasharray="4 3"/>
+    <path d="M 480 240 H 490 L 485 247 Z" class="f-primary"/>
+    <text x="116" y="290" class="f-secondary" font-size="12">Instructions, then the document and the field list</text>
+    <text x="116" y="306" class="f-primary" font-size="12">Prefix caching alone: 576 reused · two flags + priming: all 1,025 reused</text>
+  </g>
+</svg>

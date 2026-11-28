@@ -1,3 +1,5 @@
+**English** | [中文](README.zh-TW.md)
+
 # Baseline runners
 
 These scripts rerun every comparison model in `benchmark/answers/` the way it was run for the published scores. Each one reads the public rows (`benchmark/data/*.jsonl`, images under `benchmark/images/`) and writes an answers file that `benchmark/score.py` scores directly. The fdem models have their own runner, `benchmark/run.py`.
@@ -111,7 +113,7 @@ A dedicated extraction model, asked in its maker's format.
 - Decoding: the maker's temperature 0.2. vLLM: `top_p 1.0, top_k -1, seed 20261108`, at most 1,024 tokens. Transformers: `do_sample=True, temperature 0.2, top_p 1.0, top_k 0`, at most 1,024 tokens, no seed.
 - Parsing: remove an empty think block, then one surrounding ``` fence, then `parse_answer`.
 - Run: English 2026-11-15, Chinese and Japanese 2026-11-06.
-- DRCD asks each question in the field's instructions; NuExtract3 gets 1 of 947 DRCD fields right.
+- DRCD asks each question in the field's instructions; NuExtract3 gets 1 of 948 DRCD fields right.
 
 ```bash
 MODEL=$(hf download numind/NuExtract3 --revision c99dc8f5641b866aa0192b6ea78f84bf9f3535f1)
