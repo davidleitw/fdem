@@ -17,7 +17,7 @@ Start the model as in the [quick start](../README.md#quick-start). `examples/ser
 - The document, in one of these forms:
   - `state`, the text.
   - `image`, a PNG, JPEG or WebP in base64. Text may come along in `state`.
-  - `pdf` in base64, with `page` (1-based, default 1) and `mode`: `text` uses the PDF's text layer, `image` the rendered page, `image_text` (default) both. PDF input needs Poppler (`apt install poppler-utils`).
+  - `pdf` in base64, with `page` (1-based, default 1) and `mode`: `text` uses the PDF's text layer, `image` the rendered page, `image_text` (default) both. PDF input needs Poppler (`apt install poppler-utils`, `brew install poppler`) and works on Linux and macOS, not Windows.
 - `reference_date` (optional): the document's date, used to resolve "tomorrow" or "5 Aug".
 - `min_confidence` (optional): fields whose confidence is below it come back null.
 
@@ -53,7 +53,26 @@ result = extractor.extract(
 print(result["answers"], result["null_reasons"])
 ```
 
-The result carries `answers`, `null_reasons`, `confidence` and `spans` as in the HTTP response. Without vLLM, the transformers backend (`pip install ".[torch]"`) also reads images and PDF pages from the released model folders. It handles one request at a time; fdem-4b took a median 5 s per benchmark page image on an RTX 5090.
+The result has the same keys as the HTTP response. Without vLLM, the transformers backend (`pip install ".[torch]"`) also reads images and PDF pages from the released model folders. It handles one request at a time; fdem-4b took a median 5 s per benchmark page image on an RTX 5090.
+
+`extract()` raises `fdem.ExtractionError`. Its `status` is the HTTP status, and `code`, `message` and `extra` correspond to the HTTP error body. The constructors raise `ValueError` for an unknown prompt version or a missing or invalid `fdem.json`, `OSError` for missing tokenizer files, or `fdem.extract.ModelServerError` (a `RuntimeError`) if the model server is unreachable or discovery fails to find exactly one usable model.
+
+### OpenAI-compatible chat servers
+
+Use `Extractor.chat()` with a local tokenizer directory and any OpenAI-compatible `/v1/chat/completions` server:
+
+```python
+extractor = Extractor.chat(
+    "fdem-9b",
+    server_url="http://127.0.0.1:8080/v1",
+    model_id="the-id-from-/v1/models",
+    server_kind="mlx_vlm",
+)
+```
+
+The client sends fdem's system and user messages for both text and data-URL image inputs, uses temperature 0 and non-streaming generation, and checks the rendered prompt with the local tokenizer before sending it. It supports [llama-server](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md), [Ollama's `/v1` compatibility API](https://docs.ollama.com/api/openai-compatibility), [mlx-vlm 0.7.9](https://pypi.org/project/mlx-vlm/0.7.9/) and [LM Studio](https://lmstudio.ai/docs/developer/openai-compat/chat-completions). The generic `chat` kind and `llama-server` send `chat_template_kwargs.enable_thinking=false`, the spelling vLLM and llama.cpp use. Ollama uses `reasoning_effort="none"` and mlx-vlm uses `enable_thinking=false`. LM Studio's documented chat payload has no per-request thinking switch, so use a non-thinking model or template there.
+
+Confidence is read only when the response contains OpenAI-shaped per-token `logprobs.content` that aligns with the local tokenizer. Ollama's current OpenAI-compatible endpoint accepts and may return these logprobs; LM Studio's documented chat endpoint does not expose them. When logprobs are absent or cannot be aligned, `Extractor.chat()` includes each requested field in `confidence` with a `null` value. A `min_confidence` gate still rejects a filled value whose confidence is null.
 
 ### Batch extraction
 
@@ -71,12 +90,25 @@ for result in results:
 ```
 
 Each document is a text string or a mapping of arguments to `extract()`, such
-as `image`, `pdf`, `page` or `reference_date`. The batch shares one field list
-and returns the usual responses or per-document exceptions in input order.
-With vLLM, the first document runs alone so later requests can reuse its
-prompt prefix when they share one. The rest run with at most `max_workers`
-concurrent requests (default 8). The transformers backend runs every document
-sequentially.
+as `image`, `pdf`, `page` or `reference_date`. Pass the documents as a list or
+another iterable; a single string, bytes or mapping raises `TypeError`. The
+batch shares one field list and returns the usual responses or per-document
+exceptions in input order.
+With vLLM, up to `max_workers` documents run at once
+(default 32, the `--max-num-seqs` of serve_vllm.sh), and the first text request
+primes the cache (see [Faster repeated requests](#faster-repeated-requests)).
+The chat backend runs the first document alone, then at most `max_workers` at
+once (default 8). Transformers runs them one by one.
+On a chat runtime that handles one request at a time, the rest wait in its
+queue and each request must finish within fdem's 300-second timeout, so lower
+`max_workers` on slow hardware.
+
+The HTTP API accepts one document per request. Send concurrent `POST /v1/extract`
+requests with the same `fields`. The vLLM and chat backends handle them in
+parallel. With vLLM, the API primes the cache the first time it sees a field
+list, so concurrent requests with the same `fields` reuse the shared start.
+Transformers handles them one at a time. Each request succeeds or fails on its
+own, so retry only the failed ones.
 
 ### Fields from a schema
 
@@ -97,8 +129,8 @@ Descriptions become field instructions. The helpers accept strings (including
 `date`, `time`, `date-time` and `duration`), numbers, integers, arrays of these
 types, and arrays of flat objects made of these scalar types. Numbers and
 integers both use fdem's `number` type. Duration fields use seconds by default.
-Set their `unit` to `months` or `years` for calendar durations. Unsupported
-shapes such as booleans, enums, unions (including Pydantic `Optional` types)
+Set their `unit` to `months` or `years` for calendar durations. Nullable fields
+such as `Optional[X]` and `X | None` map like `X`. Booleans, enums, other unions
 and nested objects raise a `ValueError` that identifies the property. The
 generated fields use fdem's output rules, including nulls for missing values.
 
@@ -114,13 +146,22 @@ generated fields use fdem's output rules, including nulls for missing values.
 
 ## Faster repeated requests
 
-vLLM keeps the opening of recent prompts in a cache. A request that starts the same way skips reading that part again, and `usage.cached_tokens` shows how much was reused. `serve_vllm.sh` turns this on; there is nothing to configure.
+Requests with the same field list share the start of their prompt: fdem's instructions and the field list (for fdem-9b only the instructions, because its document comes before the fields). vLLM can keep that start computed and skip it on later requests. `usage.cached_tokens` in each response shows how many prompt tokens were reused.
 
-What is shared depends on the model's prompt layout:
+On Qwen3.5-based models this takes three things. `examples/serve_vllm.sh` and the library do all three:
 
-- **fdem-9b puts the document first.** Ask the same document for different fields in separate requests, and the later requests reuse the document. On a page image, later fields took about a quarter of the time of the first (measured on an earlier build of the 9B with the same layout, one RTX 5090).
-- **fdem-4b puts the field list first.** Send many documents with the same field list, and each request reuses the instructions and fields. With 32 requests in flight, text documents with a long field list ran about 1.5 times as many documents per second. Page images and short field lists gain little, because the shared part is a small share of the prompt.
+1. `--enable-prefix-caching` keeps recently computed prompt starts.
+2. `--prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint`. Qwen3.5's recurrent layers keep one running state instead of an entry per token, and vLLM can reuse a start only where it saved that state. By default it saves the state every 576 tokens, more than the shared start of a short field list. These two flags let it save the state at the end of a shared start, in steps of 64 tokens.
+3. A priming request. The first time an `Extractor` sees a field list, it sends the shared start alone (1 output token) before the real request. Later requests with that field list continue from the saved state. This covers `extract()`, `extract_many()` and the HTTP API. Page images and PDF pages are not primed: the image is most of their prompt, and they gained little.
+
+On 30 receipts as text with one field list, one RTX 5090, documents per second on the vLLM server alone went from 21.7 to 32.3 for fdem-4b and from 6.7 to 12.3 for fdem-9b. Every batch and model, with NuExtract3 under the same setup: [results.md](results.md#one-field-list-over-many-documents).
+
+The gain comes when requests overlap, as in `extract_many` or concurrent HTTP requests. Through `extract_many`, the priming request took fdem-4b from 20.4 to 27.5 documents per second on the English receipts. One request at a time does not get faster: fdem-4b's median went from 0.24 to 0.27 s per receipt, and fdem-9b's stayed the same.
+
+If you start vLLM with your own command, add the flags of steps 1 and 2 (and `--enable-prompt-tokens-details`, which fills `usage.cached_tokens`). Without them the priming request still goes out, once per field list, but short field lists reuse nothing. If you only ever send one request at a time, leave the flags out.
+
+fdem-9b also reuses the document: ask the same document for different field lists in separate requests, and the later requests skip recomputing most of it. On a page image, later field lists took about a quarter of the time of the first (measured on an earlier build of the 9B with the same layout, one RTX 5090).
 
 ## GPU
 
-All published numbers were measured on one RTX 5090 (32 GB) with vLLM 0.33.0. Smaller cards are untested; lower `--gpu-memory-utilization` and `--max-num-seqs` in `examples/serve_vllm.sh` to try one.
+All published vLLM numbers were measured on one RTX 5090 (32 GB) with vLLM 0.33.0. Smaller cards are untested; lower `--gpu-memory-utilization` and `--max-num-seqs` in `examples/serve_vllm.sh` to try one.

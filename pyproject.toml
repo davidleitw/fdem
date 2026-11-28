@@ -18,6 +18,8 @@ torch = [
     "accelerate>=1.15",
     "flash-linear-attention==0.6.0 ; sys_platform == 'linux'",
     "torch>=2.14",
+    # Qwen3.5's processor loads a video processor that imports torchvision.
+    "torchvision>=0.29",
 ]
 
 [project.scripts]

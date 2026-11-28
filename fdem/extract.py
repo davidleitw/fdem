@@ -21,6 +21,8 @@ MAX_NEW_TOKENS = 1024
 MAX_TOTAL_TOKENS = 16384  # prompt plus answer; longer inputs are rejected, never truncated
 TYPES = ("text", "number", "date", "time", "datetime", "duration", "list")
 VLLM_URL = "http://127.0.0.1:8091"
+CHAT_URL = "http://127.0.0.1:8080/v1"
+CHAT_SERVER_KINDS = ("chat", "llama-server", "ollama", "mlx_vlm", "lm-studio", "lm_studio")
 
 
 class AutoTokenizer:
@@ -247,11 +249,231 @@ class VLLMClient:
         return raw, completion_tokens, token_ids, token_logprobs
 
 
-def load_model(model_dir, device, vllm_url=VLLM_URL):
-    """device="vllm": a local tokenizer plus a vLLM OpenAI-compatible server; otherwise PyTorch on that device."""
+class ChatClient:
+    """OpenAI-compatible chat completions client for local model servers.
+
+    The local tokenizer remains authoritative for prompt length and for aligning
+    returned token log-probabilities with the generated JSON. Servers that do not
+    return usable OpenAI ``logprobs.content`` simply produce no confidence data.
+    """
+
+    def __init__(self, base_url=CHAT_URL, model_id=None, server_kind="chat", chat_kwargs=None, api_key=None):
+        if server_kind not in CHAT_SERVER_KINDS:
+            raise ValueError(f"unknown chat server kind {server_kind!r}")
+        self.base_url = base_url.rstrip("/")
+        if not self.base_url.endswith("/v1"):
+            self.base_url += "/v1"
+        self.server_kind = server_kind
+        self.chat_kwargs = dict(chat_kwargs or {})
+        self.api_key = api_key
+        self.model_id = self._validate_model_id(model_id) if model_id is not None else self._served_model_id()
+
+    @staticmethod
+    def _validate_model_id(model_id):
+        if not isinstance(model_id, str) or not model_id.strip():
+            raise ModelServerError("chat model id must be a nonempty string")
+        return model_id
+
+    def _request(self, path, body=None):
+        data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
+        headers = {"Content-Type": "application/json"} if data is not None else {}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        try:
+            request = Request(self.base_url + path, data=data, headers=headers,
+                              method="GET" if data is None else "POST")
+            with urlopen(request, timeout=300) as response:
+                status, raw = response.status, response.read()
+        except HTTPError as e:
+            try:
+                detail = e.read(8192).decode("utf-8", "replace").lower()
+            except OSError:
+                detail = ""
+            e.close()
+            if any(marker in detail for marker in ("context_length_exceeded", "maximum context length",
+                                                   "context length exceeded", "context length is only",
+                                                   "prompt is too long", "longer than maximum model length",
+                                                   "longer than the maximum model length")):
+                raise InputTooLongError(f"chat server {path} rejected input that exceeds the model context") from e
+            raise ModelServerError(f"chat server {path} returned HTTP {e.code}") from e
+        except (HTTPException, URLError, TimeoutError, OSError, ValueError) as e:
+            raise ModelServerError(f"could not reach chat server at {self.base_url}: {e}") from e
+        if not 200 <= status < 300:
+            raise ModelServerError(f"chat server {path} returned HTTP {status}")
+        try:
+            return json.loads(raw)
+        except (ValueError, RecursionError) as e:
+            raise ModelServerError(f"chat server {path} returned malformed JSON") from e
+
+    def _served_model_id(self):
+        response = self._request("/models")
+        models = response.get("data") if isinstance(response, dict) else None
+        if not isinstance(models, list) or not models or not all(isinstance(model, dict) for model in models):
+            raise ModelServerError("chat /v1/models must list at least one model")
+        loaded = [model for model in models if model.get("loaded") is True]
+        candidates = loaded if len(loaded) == 1 else models
+        if len(candidates) != 1:
+            raise ModelServerError("chat /v1/models must list exactly one model; pass an explicit chat model id")
+        return self._validate_model_id(candidates[0].get("id"))
+
+    @staticmethod
+    def _prompt(tokenizer, messages):
+        try:
+            return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True,
+                                                 enable_thinking=False)
+        except (AttributeError, TypeError, ValueError) as e:
+            raise ModelServerError("local tokenizer cannot render the chat messages") from e
+
+    def prompt_tokens(self, tokenizer, messages):
+        prompt = self._prompt(tokenizer, messages)
+        try:
+            count = len(tokenizer.encode(prompt))
+        except (AttributeError, TypeError, ValueError) as e:
+            raise ModelServerError("local tokenizer cannot count the chat prompt") from e
+        if count + MAX_NEW_TOKENS > MAX_TOTAL_TOKENS:
+            raise InputTooLongError(f"{count} prompt tokens exceed the model context")
+        return count
+
+    def _control_fields(self):
+        # These are the documented per-request controls for the supported local
+        # servers. The generic kind follows llama.cpp's chat-template spelling.
+        if self.server_kind in ("mlx_vlm",):
+            return {"enable_thinking": False}
+        if self.server_kind == "ollama":
+            return {"reasoning_effort": "none"}
+        if self.server_kind in ("chat", "llama-server"):
+            return {"chat_template_kwargs": {"enable_thinking": False}}
+        # LM Studio's documented OpenAI-compatible payload does not expose a
+        # per-request thinking switch; use a non-thinking model/template there.
+        return {}
+
+    @staticmethod
+    def _usage(response):
+        if not isinstance(response, dict):
+            raise ModelServerError("chat completion response must be an object")
+        usage = response.get("usage") if isinstance(response, dict) else None
+        if usage is not None and not isinstance(usage, dict):
+            raise ModelServerError("chat completion usage must be an object")
+        prompt_tokens = usage.get("prompt_tokens") if usage else None
+        completion_tokens = usage.get("completion_tokens") if usage else None
+        for name, value in (("prompt_tokens", prompt_tokens), ("completion_tokens", completion_tokens)):
+            if value is not None and (type(value) is not int or value < 0):
+                raise ModelServerError(f"chat completion usage.{name} must be a nonnegative integer")
+        return prompt_tokens, completion_tokens
+
+    @staticmethod
+    def _logprobs(tokenizer, raw, choice):
+        details = choice.get("logprobs") if isinstance(choice, dict) else None
+        content = details.get("content") if isinstance(details, dict) else None
+        if not isinstance(content, list):
+            return None, None
+        logs, tokens, byte_parts = [], [], []
+        for item in content:
+            token = item.get("token") if isinstance(item, dict) else None
+            value = item.get("logprob") if isinstance(item, dict) else None
+            if not isinstance(token, str) or isinstance(value, bool) or not isinstance(value, int | float):
+                return None, None
+            tokens.append(token)
+            token_bytes = item.get("bytes") if isinstance(item, dict) else None
+            if byte_parts is not None:
+                if isinstance(token_bytes, list) and all(type(byte) is int and 0 <= byte <= 255 for byte in token_bytes):
+                    byte_parts.append(bytes(token_bytes))
+                else:
+                    byte_parts = None
+            try:
+                value = float(value)
+            except (OverflowError, ValueError):
+                return None, None
+            if not math.isfinite(value) or value > 0:
+                return None, None
+            logs.append(value)
+        if "".join(tokens) != raw:
+            if byte_parts is None or b"".join(byte_parts) != raw.encode("utf-8"):
+                return None, None
+        try:
+            token_ids = tokenizer.encode(raw)
+        except (AttributeError, TypeError, ValueError):
+            return None, None
+        if not isinstance(token_ids, list) or len(token_ids) != len(logs):
+            return None, None
+        # OpenAI-compatible APIs return token strings, not token ids. Confirm
+        # each local token boundary when the tokenizer exposes decode; matching
+        # only the total count could silently attach a probability to a
+        # different segmentation.
+        decode = getattr(tokenizer, "decode", None)
+        if callable(decode):
+            expected = ""
+            try:
+                for index, token in enumerate(tokens):
+                    expected += token
+                    try:
+                        decoded = decode(token_ids[:index + 1], skip_special_tokens=False,
+                                         clean_up_tokenization_spaces=False)
+                    except TypeError:
+                        decoded = decode(token_ids[:index + 1])
+                    if decoded != expected:
+                        return None, None
+            except (AttributeError, TypeError, ValueError, IndexError):
+                return None, None
+        return token_ids, logs
+
+    def _generate(self, tokenizer, messages, logprobs=False, usage_out=None):
+        prompt_tokens = self.prompt_tokens(tokenizer, messages)
+        body = {"model": self.model_id, "messages": messages, "temperature": 0,
+                "max_tokens": MAX_NEW_TOKENS, "stream": False} | self._control_fields()
+        if logprobs and self.server_kind not in ("lm-studio", "lm_studio"):
+            body |= {"logprobs": True, "top_logprobs": 0}
+        body |= self.chat_kwargs
+        response = self._request("/chat/completions", body)
+        choices = response.get("choices") if isinstance(response, dict) else None
+        if not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict):
+            raise ModelServerError("chat completion response must contain exactly one choice")
+        choice = choices[0]
+        message = choice.get("message")
+        raw = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(raw, str):
+            raise ModelServerError("chat completion response content must be a string")
+        server_prompt_tokens, completion_tokens = self._usage(response)
+        token_ids = token_logprobs = None
+        if logprobs:
+            token_ids, token_logprobs = self._logprobs(tokenizer, raw, choice)
+        if completion_tokens is None:
+            try:
+                generated = len(token_ids) if token_ids is not None else len(tokenizer.encode(raw))
+            except (AttributeError, TypeError, ValueError) as e:
+                raise ModelServerError("local tokenizer cannot count the chat completion") from e
+            completion_tokens = min(generated + int(choice.get("finish_reason") == "stop"), MAX_NEW_TOKENS)
+        if usage_out is not None:
+            usage_out.clear()
+            usage_out.update({"prompt_tokens": server_prompt_tokens if server_prompt_tokens is not None else prompt_tokens,
+                              "cached_tokens": None})
+        return raw, completion_tokens, token_ids, token_logprobs
+
+    def generate(self, tokenizer, messages, logprobs=False, usage_out=None):
+        return self._generate(tokenizer, messages, logprobs=logprobs, usage_out=usage_out)
+
+    def generate_image(self, tokenizer, state, fields, image, mime_type, usage_out=None, prompt_version=None):
+        image_part = {"type": "image_url", "image_url": {
+            "url": f"data:{mime_type};base64,{base64.b64encode(image).decode('ascii')}"}}
+        messages = build_image_messages(tokenizer, state, fields, image_part, prompt_version)
+        return self._generate(tokenizer, messages, logprobs=True, usage_out=usage_out)
+
+
+# Name the provider-neutral implementation explicitly for callers that do not
+# want to depend on the shorter local-server alias.
+OpenAIChatClient = ChatClient
+
+
+def load_model(model_dir, device, vllm_url=VLLM_URL, chat_url=CHAT_URL, chat_model=None,
+               chat_server_kind="chat", chat_kwargs=None, chat_api_key=None):
+    """Load a local tokenizer plus vLLM, a generic chat server, or a PyTorch model."""
     if device == "vllm":
         tokenizer = AutoTokenizer.from_pretrained(model_dir, local_files_only=True)
         return tokenizer, VLLMClient(vllm_url)
+    if device == "chat":
+        tokenizer = AutoTokenizer.from_pretrained(model_dir, local_files_only=True)
+        return tokenizer, ChatClient(chat_url, model_id=chat_model, server_kind=chat_server_kind,
+                                     chat_kwargs=chat_kwargs, api_key=chat_api_key)
     import torch
 
     tokenizer = AutoTokenizer.from_pretrained(model_dir)
@@ -315,6 +537,11 @@ def build_prompt(tokenizer, state, fields, prompt_version):
                                          add_generation_prompt=True, enable_thinking=False)
 
 
+def _vllm_prompt_ids(tokenizer, prompt):
+    # Omit padding kwargs so shared tokenizer state is unchanged.
+    return tokenizer(prompt)["input_ids"]
+
+
 def generate(model, tokenizer, prompts, device, logprobs=False, usage=None):
     """Greedy decoding: identical inputs produce identical outputs. Batch multiple prompts with left padding; return
     [(text, generated token count, token ids, token log-probabilities)]. The count includes a generated stop token;
@@ -324,8 +551,7 @@ def generate(model, tokenizer, prompts, device, logprobs=False, usage=None):
         special_ids = set(tokenizer.all_special_ids)
         # ponytail: send prompts sequentially; concurrent API requests can be batched by vLLM.
         for prompt in prompts:
-            # Omit padding kwargs so shared tokenizer state is unchanged.
-            prompt_ids = tokenizer(prompt)["input_ids"]
+            prompt_ids = _vllm_prompt_ids(tokenizer, prompt)
             if usage is not None and isinstance(model, VLLMClient):
                 text, count, token_ids, token_logprobs = model.generate(
                     prompt_ids, logprobs=logprobs, usage_out=usage)
@@ -338,6 +564,15 @@ def generate(model, tokenizer, prompts, device, logprobs=False, usage=None):
                 token_ids, token_logprobs = token_ids[:stop], token_logprobs[:stop]
             if count is None:
                 count = len(token_ids) if logprobs else len(tokenizer.encode(text))
+            results.append((text, count, token_ids, token_logprobs))
+        return results
+    if device == "chat":
+        results = []
+        for messages in prompts:
+            if not isinstance(model, ChatClient):
+                raise ModelServerError("chat device requires a ChatClient")
+            text, count, token_ids, token_logprobs = model.generate(
+                tokenizer, messages, logprobs=logprobs, usage_out=usage)
             results.append((text, count, token_ids, token_logprobs))
         return results
     tokenizer.padding_side = "left"
@@ -430,8 +665,8 @@ def standard(value, spec):
     if value is None:
         return True
     type_ = spec["type"]
-    if type_ == "number":
-        return not isinstance(value, bool) and isinstance(value, int | float) and math.isfinite(value)
+    if type_ == "number":  # an int is finite at any size; math.isfinite would overflow on it
+        return not isinstance(value, bool) and (isinstance(value, int) or isinstance(value, float) and math.isfinite(value))
     if not isinstance(value, list if type_ == "list" else str):
         return False
     if type_ == "date":
@@ -642,7 +877,7 @@ def value_starts(tokenizer, raw, answers):
     return None when they differ (e.g. output with no space between a colon and a name). Return (all tokens, {field: position})."""
     ids = tokenizer.encode(raw)
     starts, pos = {}, 0
-    for name in answers:  # json.loads preserves output order; search forward in that order
+    for name in answers:  # answers follows request field order; search forward in that order
         key = json.dumps(name, ensure_ascii=False) + ":"
         at = raw.find(key, pos)
         if at >= 0:
@@ -654,6 +889,11 @@ def value_starts(tokenizer, raw, answers):
                 if (at := raw.find(part_key, end)) < 0:
                     break
                 end = at + len(part_key)
+        if at < 0 and raw.count(key) == 1:
+            # The model wrote this field before one requested earlier. A key written once is the top-level key (a
+            # table column of the same name would make it ambiguous); search from the start, keep the forward position.
+            at = raw.find(key)
+            end = at + len(key)
         if at < 0:
             starts[name] = None
             continue
@@ -680,7 +920,12 @@ def extract_many(model, tokenizer, device, items, prompt_version, logprobs=False
     """Batch extraction: build prompts → generate together → strictly parse each output. items is [(state, fields)]; return the full record for each item.
     logprobs=True adds "lp_min" to each parsed record: {field: lowest log-probability of the field's value tokens, or None}.
     usage, when supplied, is an optional request-local dict for a single item; it receives cached_tokens only."""
-    prompts = [build_prompt(tokenizer, state, fields, prompt_version) for state, fields in items]
+    if device == "chat":
+        messages = [build_messages(tokenizer, state, fields, prompt_version) for state, fields in items]
+        prompts = [ChatClient._prompt(tokenizer, message_set) for message_set in messages]
+    else:
+        messages = None
+        prompts = [build_prompt(tokenizer, state, fields, prompt_version) for state, fields in items]
     results = [{"prompt_tokens": len(tokenizer.encode(p))} for p in prompts]
     if usage is not None:
         if len(items) != 1:
@@ -695,7 +940,8 @@ def extract_many(model, tokenizer, device, items, prompt_version, logprobs=False
     if not todo:
         return results
     started = time.time()
-    outputs = generate(model, tokenizer, [prompts[i] for i in todo], device, logprobs, usage)
+    generation_inputs = [messages[i] if device == "chat" else prompts[i] for i in todo]
+    outputs = generate(model, tokenizer, generation_inputs, device, logprobs, usage)
     seconds = round((time.time() - started) / len(todo), 2)
     for i, (raw, output_tokens, token_ids, token_logprobs) in zip(todo, outputs):
         answers, errors, dropped = parse_answer(raw, items[i][1])

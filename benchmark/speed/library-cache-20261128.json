@@ -1,0 +1,115 @@
+{
+  "what": "fdem's own client (extract_many, extract, HTTP API) against examples/serve_vllm.sh: vLLM 0.33.0 with --enable-prefix-caching --prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint, one RTX 5090, 2026-11-28. 'primer disabled' is the same server with fdem's priming request turned off. The documents are the en-receipts-text and ja-receipts-text batches of cache-20261128.json. docs_per_s: documents per second; p50_s: median seconds per request; first_s: the first request, including the priming request when there is one; cached_share: share of prompt tokens the server reused.",
+  "fdem-4b": {
+    "en-receipts-text": {
+      "documents": 30,
+      "http 32 at once": {
+        "docs_per_s": 26.92,
+        "cached_share": 0.578
+      },
+      "extract_many, primer": {
+        "docs_per_s": 27.45,
+        "cached_share": 0.578,
+        "errors": 0
+      },
+      "extract_many, primer disabled": {
+        "docs_per_s": 20.38,
+        "cached_share": 0,
+        "errors": 0
+      },
+      "extract one at a time, primer": {
+        "p50_s": 0.272,
+        "first_s": 0.296,
+        "cached_share": 0.575
+      },
+      "extract one at a time, primer disabled": {
+        "p50_s": 0.237,
+        "first_s": 0.215,
+        "cached_share": 0
+      }
+    },
+    "ja-receipts-text": {
+      "documents": 121,
+      "http 32 at once": {
+        "docs_per_s": 39.74,
+        "cached_share": 0.475
+      },
+      "extract_many, primer": {
+        "docs_per_s": 40.01,
+        "cached_share": 0.475,
+        "errors": 0
+      },
+      "extract_many, primer disabled": {
+        "docs_per_s": 26.94,
+        "cached_share": 0,
+        "errors": 0
+      },
+      "extract one at a time, primer": {
+        "p50_s": 0.186,
+        "first_s": 0.245,
+        "cached_share": 0.498
+      },
+      "extract one at a time, primer disabled": {
+        "p50_s": 0.159,
+        "first_s": 0.164,
+        "cached_share": 0
+      }
+    }
+  },
+  "fdem-9b": {
+    "en-receipts-text": {
+      "documents": 30,
+      "http 32 at once": {
+        "docs_per_s": 11.04,
+        "cached_share": 0.581
+      },
+      "extract_many, primer": {
+        "docs_per_s": 10.85,
+        "cached_share": 0.603,
+        "errors": 0
+      },
+      "extract_many, primer disabled": {
+        "docs_per_s": 9.32,
+        "cached_share": 0.349,
+        "errors": 0
+      },
+      "extract one at a time, primer": {
+        "p50_s": 0.415,
+        "first_s": 0.457,
+        "cached_share": 0.663
+      },
+      "extract one at a time, primer disabled": {
+        "p50_s": 0.413,
+        "first_s": 0.403,
+        "cached_share": 0.336
+      }
+    },
+    "ja-receipts-text": {
+      "documents": 121,
+      "http 32 at once": {
+        "docs_per_s": 11.94,
+        "cached_share": 0.393
+      },
+      "extract_many, primer": {
+        "docs_per_s": 12.83,
+        "cached_share": 0.456,
+        "errors": 0
+      },
+      "extract_many, primer disabled": {
+        "docs_per_s": 11.86,
+        "cached_share": 0.393,
+        "errors": 0
+      },
+      "extract one at a time, primer": {
+        "p50_s": 0.264,
+        "first_s": 0.389,
+        "cached_share": 0.727
+      },
+      "extract one at a time, primer disabled": {
+        "p50_s": 0.268,
+        "first_s": 0.335,
+        "cached_share": 0.368
+      }
+    }
+  }
+}

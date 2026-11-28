@@ -1,12 +1,13 @@
 """Convert JSON Schema properties into fdem field specifications."""
 
 from collections.abc import Mapping
+from typing import Any
 
 
 _STRING_FORMATS = {"date": "date", "time": "time", "date-time": "datetime", "duration": "duration"}
 _UNSUPPORTED = {
-    "$dynamicRef", "additionalItems", "allOf", "anyOf", "const", "contains",
-    "dependentSchemas", "else", "enum", "if", "not", "oneOf", "patternProperties",
+    "$dynamicRef", "additionalItems", "allOf", "const", "contains",
+    "dependentSchemas", "else", "enum", "if", "not", "patternProperties",
     "prefixItems", "then",
 }
 
@@ -16,6 +17,27 @@ def _schema(node, root, path, seen=()):
         raise ValueError(f"{path}: schema must be an object")
     if unsupported := _UNSUPPORTED.intersection(node):
         raise ValueError(f"{path}: {min(unsupported)} is not supported")
+    union_keys = [key for key in ("anyOf", "oneOf") if key in node]
+    if union_keys:
+        # Every fdem field can be null, so X | None (Pydantic's Optional[X]) maps like X; other unions do not map.
+        not_nullable = ValueError(f"{path}: {union_keys[0]} is supported only as one type or null (X | None)")
+        if len(union_keys) != 1:
+            raise not_nullable
+        branches = node[union_keys[0]]
+        if not isinstance(branches, list) or len(branches) != 2:
+            raise not_nullable
+        null_branches = [branch for branch in branches
+                         if isinstance(branch, Mapping) and dict(branch) == {"type": "null"}]
+        if len(null_branches) != 1:
+            raise not_nullable
+        branch = branches[0] if branches[1] is null_branches[0] else branches[1]
+        if not isinstance(branch, Mapping):
+            raise not_nullable
+        outer = {key: value for key, value in node.items() if key not in ("anyOf", "oneOf")}
+        if {"type", "properties", "items", "additionalProperties"}.intersection(outer):
+            raise ValueError(f"{path}: {union_keys[0]} cannot be combined with a field shape")
+        resolved = _schema(branch, root, path, seen)
+        return _schema(dict(resolved) | outer, root, path, seen)
     if "$ref" in node:
         ref = node["$ref"]
         if not isinstance(ref, str) or (ref != "#" and not ref.startswith("#/")):
@@ -35,7 +57,14 @@ def _schema(node, root, path, seen=()):
         if "description" in node:
             return dict(resolved) | {"description": node["description"]}
         return resolved
-    if not isinstance(node.get("type"), str):
+    kind = node.get("type")
+    if isinstance(kind, list):
+        if (len(kind) != 2 or kind.count("null") != 1 or
+                not all(isinstance(value, str) for value in kind)):
+            raise ValueError(f"{path}: a type list is supported only as one type or null (X | None)")
+        non_null = next(value for value in kind if value != "null")
+        return _schema(dict(node) | {"type": non_null}, root, path, seen)
+    if not isinstance(kind, str):
         raise ValueError(f"{path}: a single type is required")
     return node
 
@@ -99,18 +128,20 @@ def _list(schema, root, path):
     return spec
 
 
-def fields_from_json_schema(schema):
+def fields_from_json_schema(schema: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """Convert a root object's scalar, list, and flat table properties to fdem fields.
 
-    String formats date, time, date-time, and duration use matching fdem types.
+    Nullable scalar fields, list items, and table cells use the same fdem types
+    as their non-null branches. String formats date, time, date-time, and
+    duration use matching fdem types.
     Local references are supported. Unsupported shapes raise ValueError with a
     property path.
     """
     return _properties(_schema(schema, schema, "fields"), schema, "fields", allow_lists=True)
 
 
-def fields_from_pydantic(model_class):
-    """Convert a Pydantic v2 model through model_json_schema()."""
+def fields_from_pydantic(model_class: type) -> dict[str, dict[str, Any]]:
+    """Convert a Pydantic v2 model, including nullable fields, through model_json_schema()."""
     method = getattr(model_class, "model_json_schema", None)
     if not callable(method):
         raise TypeError("model_class must provide model_json_schema()")

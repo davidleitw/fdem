@@ -86,6 +86,39 @@ class GroundingText(unittest.TestCase):
             "items[1]": [[date_start, date_start + len("09/14/2027")]],
         })
 
+    def test_clock_minutes_match_written_seconds_through_finish(self):
+        fields = {"open": {"type": "time", "instructions": ""}}
+        state = "Opens 09:05:00."
+        minute = finish({"open": "09:05"}, {}, fields, state, None)
+        self.assertEqual(minute["answers"], {"open": "09:05"})
+        self.assertEqual(minute["spans"], {"open": [[6, 14]]})
+        exact = finish({"open": "09:05:00"}, {}, fields, state, None)
+        self.assertEqual(exact["answers"], {"open": "09:05:00"})
+        self.assertEqual(exact["spans"], {"open": [[6, 14]]})
+        for value in ("09:06", "09:05:01"):
+            with self.subTest(value=value):
+                out = finish({"open": value}, {}, fields, state, None)
+                self.assertEqual(out["answers"], {"open": None})
+                self.assertEqual(out["null_reasons"], {"open": "not_in_source"})
+                self.assertEqual(out["spans"], {})
+
+    def test_an_unmarked_clock_with_seconds_still_flags_the_am_pm_guess(self):
+        fields = {"meet": {"type": "time", "instructions": ""}}
+        out = finish({"meet": "20:30"}, {}, fields, "Meeting at 8:30:12 in room A.", None)
+        self.assertEqual(out["answers"], {"meet": "20:30"})
+        self.assertEqual(out["inferred"], {"meet": [{"reason": "am_pm", "found": ["8:30:12"], "readings": ["08:30", "20:30"]}]})
+
+    def test_datetime_minute_matches_written_seconds_and_keeps_one_line_span(self):
+        fields = {"started": {"type": "datetime", "instructions": ""}}
+        state = "Started at 2026-11-28 16:20:30."
+        out = finish({"started": "2026-11-28T16:20"}, {}, fields, state, None)
+        self.assertEqual(out["answers"], {"started": "2026-11-28T16:20"})
+        self.assertEqual(out["spans"], {"started": [[11, 30]]})
+        mismatch = finish({"started": "2026-11-28T16:21"}, {}, fields, state, None)
+        self.assertEqual(mismatch["answers"], {"started": None})
+        self.assertEqual(mismatch["null_reasons"], {"started": "not_in_source"})
+        self.assertEqual(mismatch["spans"], {})
+
 
 if __name__ == "__main__":
     unittest.main()

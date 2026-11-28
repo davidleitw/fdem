@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-from fdem import serve
+from fdem import extract, serve
 
 
 ROOT = Path(__file__).parents[1]
@@ -148,6 +148,15 @@ class OpenAPIContract(unittest.TestCase):
              "dropped", "checked", "model", "usage"},
         )
         self.assertIn("state", response["properties"])
+
+    def test_model_backends_and_nullable_confidence(self):
+        schemas = self.spec["components"]["schemas"]
+        properties = schemas["ModelInfo"]["properties"]
+        self.assertEqual(set(properties["backend"]["enum"]), {"vllm", "chat", "transformers"})
+        self.assertEqual(tuple(properties["server_kind"]["enum"]), extract.CHAT_SERVER_KINDS)
+        confidence = schemas["Confidence"]["additionalProperties"]
+        self.assertEqual(set(confidence["type"]), {"number", "null"})
+        self.assertEqual((confidence["minimum"], confidence["maximum"]), (0, 1))
 
 
 if __name__ == "__main__":

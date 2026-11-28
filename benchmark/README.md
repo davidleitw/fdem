@@ -1,33 +1,88 @@
 # FDEM benchmark
 
-1,422 documents, each with a field list and expected ("gold") answers. They are split into two halves:
+Documents, each with a field list and expected ("gold") answers, plus every model's answers, the reviewers' verdicts and the scorer, so every published number can be recomputed without a GPU.
 
-- `held-back` (933 documents): the half the published scores are on. No model was trained on it.
-- `core` (489 documents): used during development to compare versions. Use it for your own development.
+| Set | File | Documents | Page images | Stated / empty fields | Models with answers |
+|---|---|---|---|---|---|
+| Held-back half | `data/held-back.jsonl` | 933 (343 English, 270 Chinese, 320 Japanese) | 313 rows | English 2,957 / 218; Chinese 948 / 0; Japanese 1,077 / 156 | 15, in `answers/` |
+| Core half | `data/core.jsonl` | 489 | 305 rows | | none published |
+| Real-usage set | `data/real-usage.jsonl` | 198 (140 English, 58 Chinese) | 25 rows | 1,765 / 390 | 6, in `answers/real-usage/` |
 
-The folder also holds every model's answers on the held-back half and the reviewers' judgments behind the scores, so each number in the main README can be recomputed.
+- **Held-back half**: the half the published scores are on. No model was trained on it.
+- **Core half**: used during development to compare versions. Use it for your own development.
+- **Real-usage set**: business, legal, government and web documents of the kinds people send to an extraction model: invoices, receipts, contracts, statements, court filings, notices, job posts, product pages, emails. Built after both fdem models were fixed.
 
 ## Score
 
 ```bash
-python benchmark/score.py                          # every model in answers/
-python benchmark/score.py my-answers.jsonl         # your own file, same format
+python benchmark/score.py                                          # held-back half, every file in answers/
+python benchmark/score.py --data benchmark/data/real-usage.jsonl   # real-usage set, every file in answers/real-usage/
+python benchmark/score.py my-answers.jsonl                         # your own file, same format
 python benchmark/score.py --data benchmark/data/core.jsonl my-core-answers.jsonl
 ```
 
-It prints right / wrong / blank, filled empty fields and fully right documents per model and language. These are the scoring rules:
+It prints one table per language group (English, Chinese, Japanese; the real-usage set is one group): right / wrong / blank on stated fields, unreviewed answers, filled empty fields, and fully right documents per model.
 
-- An answer is right when it equals the gold or an alternative. Text is compared after NFKC normalization, case folding and whitespace folding. Numbers must be equal numbers. Lists are compared item by item.
-- Any other filled answer is scored by its verdict in `verdicts.jsonl`. Verdicts were given by OpenAI Codex and Claude Sonnet reviewers, who never saw which model wrote an answer. Claude Sonnet is also one of the models scored. Where two reviewers disagreed, the stricter verdict was kept.
+### Scoring
+
+- A field whose gold has a value is right, wrong, blank or unreviewed. A field whose gold is null (the document does not state it) is kept empty or filled.
+- An answer is right when it equals the gold or one of the row's `alternatives`. Text is compared after NFKC normalization, case folding and whitespace folding. Numbers must be equal numbers. Lists are compared item by item.
+- Any other filled answer takes its verdict from `verdicts.jsonl`:
   - `info_wrong` counts as wrong.
   - `form_only` (right value, different form) counts as right.
   - `gold_questionable` (the gold itself is doubtful) counts as right.
 - A filled answer with no verdict is reported as `unreviewed`, never guessed. Your own model will produce such answers, and you need to judge them yourself.
+- A fill of an empty field (gold null) counts as filled, unless its verdict is `gold_questionable`: then the reviewers doubt that the document leaves the field out, and it counts as kept empty. Only the real-usage set has verdicts on such fills.
+- Alternatives are not read when the gold is null.
 - An empty string or a `{"conflict": [...]}` answer counts as left empty. An empty list is right when the gold is an empty list, and counts as left empty otherwise.
+- Fields listed in an answer line's `skipped_fields` were not asked of that model and are left out of its counts.
+- A document without an answer line is not counted, so a partial run is scored on the documents it covers.
+
+### Verdicts
+
+`verdicts.jsonl` holds 6,518 verdicts, one per line:
+
+```json
+{"set": "companies-house", "doc": "ch-Prod223_4346_01617396_20260331", "field": "cash_and_bank_current", "answer": 48932, "tier": "info_wrong"}
+```
+
+`set` is the row's `set`, `doc` its `id`, `answer` the exact answer value (any JSON value), `tier` one of `info_wrong`, `form_only`, `gold_questionable`. A verdict applies only to that exact answer on that field of that document.
+
+Verdicts were given by OpenAI Codex and Claude reviewers who never saw which model wrote an answer. Claude Sonnet is also one of the models scored. Where two reviewers disagreed, the stricter verdict was kept.
+
+## Real-usage set
+
+198 documents: 140 English, 53 Traditional Chinese, 5 Simplified Chinese. By area: 73 business, 68 legal and government, 57 web text. By origin:
+
+- **real** (63): a public document as published, or an excerpt of it.
+- **template** (75): a public blank form or template, filled in with fictional values for this benchmark.
+- **generated** (60): written for this benchmark, following public material where a source is named.
+
+Each row's `tags` give its language (`lang:`), area (`area:`), scenario (`scenario:`, 31 kinds such as `supplier_invoices` or `court_filings`), origin (`method:`) and source format (`format:` `pdf_text`, `html`, `email`, `image`, `pdf_scan`, `text`).
+
+### Gold fixes
+
+The set was frozen on 2026-11-27. A later check of the expected answers found 32 to change: 8 gold values corrected and 24 fields dropped from scoring because two answers are equally defensible; a dropped field stays in `fields` but not in `gold` (for example, a receipt that prints both a store name and an address for a "store name or location" field). The data file already includes them. Each change, its reason and the document text behind it are in [data/real-usage-changes.md](data/real-usage-changes.md). Answers that differ from a corrected gold were judged blind again; those verdicts are in `verdicts.jsonl`.
+
+### Licences
+
+Each document keeps its own licence. [licenses/real-usage.md](licenses/real-usage.md) lists every document's source, licence and the changes made to it, with the notices the licences require. In summary:
+
+| Licence | Documents |
+|---|---|
+| CC0 1.0 (mostly documents written for this benchmark) | 65 |
+| US federal works, public domain | 41 |
+| Taiwan Open Government Data License 1.0 | 35 |
+| CC BY 4.0 | 21 |
+| UK Open Government Licence v3.0 | 10 |
+| MIT (filled HTML templates) | 8 |
+| SEC EDGAR public filings | 8 |
+| CC BY-SA 3.0 / 4.0 | 4 |
+| Other (one document each: New Zealand Crown copyright, Open Government Licence – Canada, EEAS template, Taichung government site, Taiwan and PRC official documents excluded from copyright) | 6 |
 
 ## Page images
 
-The images are not in git. Download `fdem-benchmark-images.zip` (235 MB) from the [v0.1.0 release](https://github.com/davidleitw/fdem/releases/tag/v0.1.0), then unpack it in this folder and check it:
+The images are not in git. Download `fdem-benchmark-images.zip` from the [v0.1.0 release](https://github.com/davidleitw/fdem/releases/tag/v0.1.0), then unpack it in this folder and check it:
 
 ```bash
 cd benchmark
@@ -36,7 +91,7 @@ unzip -q fdem-benchmark-images.zip        # creates images/<part>/...
 shasum -a 256 -c images.sha256            # on Linux: sha256sum -c images.sha256; every line should end in OK
 ```
 
-Text-only rows (companies-house, drcd, jawildtext, types) need no images.
+`images.sha256` lists 622 images: 597 for the held-back and core halves (varex 315, forms 109, extractbench 90, receipts 83) and 25 for the real-usage set (`images/real-usage/`). Some pages are shared by several rows, so the 313 held-back image rows use 301 images. Text-only parts (companies-house, drcd, jawildtext, types) need no images.
 
 ## Run an fdem model
 
@@ -44,18 +99,35 @@ Start the model with `examples/serve_vllm.sh`. `run.py` talks to vLLM directly o
 
 ```bash
 python benchmark/run.py fdem-9b fdem-9b.jsonl --vllm-url http://127.0.0.1:8091
+python benchmark/run.py fdem-9b fdem-9b-real.jsonl --vllm-url http://127.0.0.1:8091 --data benchmark/data/real-usage.jsonl
 python benchmark/score.py fdem-9b.jsonl
 ```
 
-`run.py` sends each row exactly as in the published runs:
+`run.py` sends each row as in the published runs:
 
 - Image rows get the image alone and text rows get the text.
 - Decoding is greedy.
-- The prompt version comes from the model's `fdem.json`.
+- The prompt version comes from the model's `fdem.json` (`general-v7-en` for fdem-9b, `general-v8-en` for fdem-4b).
 
-A rerun this way on one RTX 5090 took 4.5 minutes for fdem-9b and 2.5 minutes for fdem-4b. It gave the published answer on 5,350 (fdem-9b) and 5,346 (fdem-4b) of the 5,356 fields, and moved the English table by at most 3 fields per column.
+To score a GGUF or MLX variant, serve it with llama-server, Ollama or mlx-vlm and run `run.py` through fdem's chat backend:
 
-Answers are taken before the API's source check and conversions, so the score measures the model itself. For fdem-4b, answers also go through a type check: a date the model copied as written fails it and is scored as blank, although the API would have converted it.
+```bash
+llama-server -m fdem-4b-Q4_K_M.gguf --mmproj mmproj-fdem-4b-bf16.gguf -c 16384 --jinja --port 8080 &
+python benchmark/run.py fdem-4b fdem-4b-gguf-q4_k_m.jsonl --server-kind chat --chat-server-kind llama-server \
+  --server-url http://127.0.0.1:8080/v1
+```
+
+`MODEL_DIR` (here `fdem-4b`) needs only the tokenizer and `fdem.json`. `--chat-server-kind` is `llama-server`, `ollama`, `mlx_vlm`, `lm-studio` or `chat` (any other OpenAI-compatible server); `--server-model` names the served model when the server lists more than one.
+
+Answers are taken before the API's source check and conversions, so the score measures the model itself. For fdem-4b, answers also go through its prompt's type contract: a value not written in its type's standard form, such as a date copied as written, is scored as blank, although the API would have converted it.
+
+## Add your own model
+
+1. Write one line per document: `{"id": "<row id>", "answers": {"<field>": <value>, ...}}`. Use null for a field you leave empty. Add `"skipped_fields": [...]` for fields your model was not asked; they are left out of its counts, and you should say so when you publish.
+2. Score it: `python benchmark/score.py my-model.jsonl` (add `--data benchmark/data/real-usage.jsonl` for the real-usage set).
+3. Judge every `unreviewed` answer without looking at which model wrote it, and append the verdicts in the format above to a copy of `verdicts.jsonl`. Score again with `--verdicts my-verdicts.jsonl` until `Unreviewed` is 0.
+
+The comparison models' runners in [baselines/](baselines/README.md) show how to call an OpenAI-compatible server, Transformers, GLiNER and hosted APIs, and write this format.
 
 ## Files
 
@@ -63,44 +135,58 @@ Answers are taken before the API's source check and conversions, so the score me
 |---|---|
 | `data/held-back.jsonl` | The 933 held-back documents. |
 | `data/core.jsonl` | The 489 core documents. |
+| `data/real-usage.jsonl` | The 198 real-usage documents. |
+| `data/real-usage-changes.md` | The 32 gold fixes to the real-usage set. |
 | `answers/<model>.jsonl` | One line per held-back document: `{"id", "answers"}`. |
-| `verdicts.jsonl` | A reviewer's verdict (`info_wrong`, `form_only`, `gold_questionable`) on every filled answer that does not match the gold exactly. |
-| `images.sha256` | Checksums of the 597 page images. |
+| `answers/real-usage/<model>.jsonl` | The same for the real-usage set, with `skipped_fields` where a model was not asked a field. |
+| `answers/variants/<model>-<variant>.jsonl`, `answers/real-usage/variants/<model>-<variant>.jsonl` | Answers of the compressed variants, `<variant>` one of `fp8`, `gguf-q8_0`, `gguf-q4_k_m`, `mlx-4bit`, `mlx-8bit`. `score.py` does not read this folder by default; pass the files. |
+| `verdicts.jsonl` | Reviewers' verdicts on filled answers that do not match the gold exactly, for both sets. |
+| `images.sha256` | Checksums of the 622 page images. |
+| `licenses/` | Licence texts and the per-document sources of the real-usage set. |
 | `score.py` | The scorer. |
-| `run.py` | Runs an fdem model served by vLLM on the benchmark and writes an answers file. |
+| `run.py` | Runs an fdem model on a set and writes an answers file. |
 | `baselines/` | Runs the comparison models the same way and writes answers files. |
 
 Each row has these keys:
 
 - `id`.
-- `part`: the source, as in the table under Sources and licences. `set` holds the same value.
-- `arm`: the row's input type, `image` (the page image only) or `text`. Most models were given this input. `gemma-4-31b`, `llm-jp-4.1-8b`, `granite-4.2-8b`, `lfm2-1.2b-extract`, `gliner2.5-multi` and `clairic` take text only and were given the OCR text (`state`) on image rows.
-- `tags`: free-form labels such as language, source and capture type.
+- `part`: the source, as in the tables under Sources and licences (`real-usage` for the real-usage set). `set` holds the same value.
+- `arm`: the row's input type, `image` (the page image only) or `text`. On the held-back half, `gemma-4-31b`, `llm-jp-4.1-8b`, `granite-4.2-8b`, `lfm2-1.2b-extract`, `gliner2.5-multi` and `clairic` take text only and were given the OCR text (`state`) on image rows.
+- `tags`: labels such as language, source, scenario and capture type.
 - `template`, `family`: for the GOV.UK form rows only, the form and its group.
-- `hard_extra`: in `core.jsonl`, marks the 63 documents added because the 9B got something wrong on them. Leave them out for an unbiased estimate.
+- `hard_extra`: in `core.jsonl`, marks the 63 documents added because an earlier 9B got something wrong on them. Leave them out for an unbiased estimate.
 - `image`: a path under `benchmark/`, or null.
-- `state`: the document text. For image rows it is OCR text, sent only to the text-only models listed under `arm`.
-- `fields` and `gold`. A null gold means the document does not state the field. DRCD rows ask each question in the field's `instructions`, so a model that ignores instructions scores near zero there (NuExtract3 gets 1 of 947 right).
+- `state`: the document text. For image rows it is OCR text, sent only to text-only models.
+- `fields` and `gold`. A null gold means the document does not state the field. DRCD rows ask each question in the field's `instructions`, so a model that ignores instructions scores near zero there (NuExtract3 gets 1 of 948 right).
 - `alternatives` (optional): other answers accepted as right.
 
 ## Models in the answers
 
+Held-back half (`answers/`):
+
 - `fdem-4b`, `fdem-9b`: this project.
 - `qwen3.5-4b`, `qwen3.5-9b`: the base models, asked with fdem-9b's prompt (`general-v7-en`).
 - `nuextract3`, `gemma-4-e4b`, `gemma-4-31b` (given the document text), `llm-jp-4.1-8b`, `granite-4.2-8b`, `lfm2-1.2b-extract`, `gliner2.5-multi`: other open models.
-- `clairic`: a hosted extraction API, given the document text.
+- `clairic`: Cloudflare's hosted extraction API in its November 2026 preview, given the document text (OCR text on image rows).
 - `claude-haiku`, `claude-sonnet`, `gpt-6-luna`: hosted general models.
 
-`baselines/` has scripts that rerun each of these models as it was run here, and records each model's revision, engine, server command, prompt layout and decoding settings. See [baselines/README.md](baselines/README.md).
+Real-usage set (`answers/real-usage/`): `fdem-4b` (`general-v8-en`), `fdem-9b`, `qwen3.5-4b` and `qwen3.5-9b` (`general-v7-en`), `nuextract3` (its maker's template), all on vLLM 0.33.0 with the page image alone on image rows; and `clairic-flash` (Cloudflare's hosted `@cf/cloudflare/clairic-flash`, same inputs), which has answered 142 of the 198 documents so far and was not asked 318 fields on 133 of them because its field schema cannot express them.
+
+Compressed variants of fdem (`answers/variants/`, `answers/real-usage/variants/`) were run with `run.py`: FP8 on vLLM 0.33.0, GGUF through llama-server and MLX through mlx-vlm 0.7.9, both with `--server-kind chat`. Score one with `python benchmark/score.py benchmark/answers/variants/fdem-9b-fp8.jsonl`.
+<!-- pending: release run -->
+
+[baselines/README.md](baselines/README.md) records each held-back model's revision, engine, server command, prompt layout and decoding settings.
 
 ## How the held-back half was used
 
 - No model was trained on these documents.
 - The benchmark was cut from documents that had already been used as test sets during development, so earlier versions of the 9B were scored on many of them before the split.
 - Each English set was split at random into the core and held-back halves before any model answer was read. Forms were split by template, so no form appears in both halves.
-- The released 9B was fixed before the split. The released 4B was picked on the core half; it and one other 4B candidate were then scored on the held-back half.
+- The released models are continuations of earlier fdem models. Checkpoints were picked on development sets. The held-back half served as a pass/fail check on the picked candidates, against limits written down before each check, and was read several times this way. fdem's held-back scores may therefore be slightly optimistic; the real-usage set, answered once after both models were fixed, has no such effect.
 
 ## Sources and licences
+
+### Held-back and core halves
 
 | Part | Held-back / core documents | Source | Licence |
 |---|---|---|---|
@@ -113,4 +199,8 @@ Each row has these keys:
 | drcd | 270 / 30 | [DRCD](https://github.com/DRCKnowledgeTeam/DRCD), Delta Research Center (Traditional Chinese passages) | CC BY-SA 3.0. This converted copy is shared under the same licence. |
 | jawildtext | 320 / 30 | [JaWildText](https://huggingface.co/datasets/llm-jp/jawildtext), llm-jp (Japanese receipts) | Apache-2.0. Its card rules out identifying people or stores and profiling, and those limits apply here too. |
 
-Each row's licence follows its `part`; the repository's Apache-2.0 covers the code only. Contains public sector information licensed under the Open Government Licence v3.0. Documents are published as their sources released them. To have a document removed, open an issue.
+### Real-usage set
+
+Per document, in [licenses/real-usage.md](licenses/real-usage.md); summary above.
+
+Each row's licence follows its `part` (held-back and core) or its entry in `licenses/real-usage.md` (real-usage). The repository's Apache-2.0 covers the code only. Contains public sector information licensed under the Open Government Licence v3.0. Documents are published as their sources released them, apart from the changes listed. To have a document removed, open an issue.

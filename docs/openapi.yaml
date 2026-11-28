@@ -153,8 +153,8 @@ components:
             Data URL types are `image/png`, `image/jpeg` and `image/webp` and
             must match the decoded image. Decoded bytes are capped at
             25165824; each edge is at most 10000 pixels and the image is at
-            most 40000000 pixels. Image input requires vLLM or a transformers
-            model folder with its image processor.
+            most 40000000 pixels. Image input works with vLLM, chat servers
+            whose model reads images, and transformers with an image processor.
         pdf:
           type:
             - string
@@ -418,14 +418,15 @@ components:
     Confidence:
       type: object
       additionalProperties:
-        type: number
+        type: [number, 'null']
         minimum: 0
         maximum: 1
       description: |
         Lowest model token probability for each field's value, rounded to
         four decimals. A value with reason `not_stated` can include the
-        probability of the model's null token. Other nulls and fields with
-        unavailable readings have no entry.
+        probability of the model's null token. The chat backend lists every
+        requested field and uses null when no reading is available. The vLLM
+        and transformers backends omit fields without a reading.
     NullReasons:
       type: object
       additionalProperties:
@@ -590,16 +591,36 @@ components:
           type: string
           enum:
             - vllm
+            - chat
             - transformers
         vllm_url:
           type: string
           format: uri
+        server_url:
+          type: string
+          format: uri
+        server_kind:
+          type: string
+          enum: [chat, llama-server, ollama, mlx_vlm, lm-studio, lm_studio]
         served_model_id:
           type: string
       additionalProperties: false
-      if: {properties: {backend: {const: vllm}}}
-      then: {required: [vllm_url, served_model_id]}
-      else: {properties: {vllm_url: false, served_model_id: false}}
+      oneOf:
+        - properties:
+            backend: {const: vllm}
+            server_url: false
+            server_kind: false
+          required: [vllm_url, served_model_id]
+        - properties:
+            backend: {const: chat}
+            vllm_url: false
+          required: [server_url, server_kind, served_model_id]
+        - properties:
+            backend: {const: transformers}
+            vllm_url: false
+            server_url: false
+            server_kind: false
+            served_model_id: false
     Usage:
       type: object
       required:
@@ -621,7 +642,7 @@ components:
           type: integer
           minimum: 0
       additionalProperties: false
-      description: Prompt/cache/output token counts; image prompt count may be null, and cached count is null for transformers.
+      description: Prompt/cache/output token counts; image prompt count may be null, and cached count is null for the transformers and chat backends.
     HealthResponse:
       type: object
       required:

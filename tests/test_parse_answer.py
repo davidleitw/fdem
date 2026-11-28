@@ -3,9 +3,11 @@
 Run from the repository root: python -m pytest tests
 """
 
+import json
 import unittest
 
-from fdem.extract import parse_answer
+from fdem.extract import parse_answer, value_lp_min, value_starts
+from tests.test_serve_vllm import FakeTokenizer
 
 NUM = {"type": "number", "instructions": ""}
 TEXT = {"type": "text", "instructions": ""}
@@ -134,6 +136,45 @@ class ParseAnswer(unittest.TestCase):
         self.assertIsNone(answers)
         self.assertTrue(errors[0].startswith("not_json:"))
         self.assertEqual(dropped, {})
+
+
+class ValueStarts(unittest.TestCase):
+    def test_reordered_keys_retry_from_the_beginning_and_keep_confidence(self):
+        tokenizer = FakeTokenizer()
+        answers = {"seller": "Acme", "total": 320}
+        raw = '{"total": 320, "seller": "Acme"}'
+        ids, starts = value_starts(tokenizer, raw, answers)
+        expected = {name: raw.index(json.dumps(name) + ":") + len(json.dumps(name) + ":") for name in answers}
+        self.assertEqual(starts, expected)
+
+        logs = [-0.1] * len(ids)
+        logs[starts["seller"] + len(tokenizer.encode(' "Acme"')) - 1] = -0.8
+        logs[starts["total"] + len(tokenizer.encode(" 320")) - 1] = -0.6
+        self.assertEqual(value_lp_min(tokenizer, raw, answers, ids, logs), {"seller": -0.8, "total": -0.6})
+
+    def test_forward_key_order_keeps_the_original_starts(self):
+        tokenizer = FakeTokenizer()
+        answers = {"seller": "Acme", "total": 320}
+        raw = '{"seller": "Acme", "total": 320}'
+        _, starts = value_starts(tokenizer, raw, answers)
+        expected = {name: raw.index(json.dumps(name) + ":") + len(json.dumps(name) + ":") for name in answers}
+        self.assertEqual(starts, expected)
+
+    def test_reordered_key_that_is_also_a_table_column_gets_no_start(self):
+        tokenizer = FakeTokenizer()
+        answers = {"other": "x", "amount": 12, "rows": [{"amount": 90}]}
+        raw = '{"rows": [{"amount": 90}], "amount": 12, "other": "x"}'
+        _, starts = value_starts(tokenizer, raw, answers)
+        self.assertIsNone(starts["amount"])  # two "amount" keys: no guess, so no confidence rather than the row's
+        self.assertEqual(starts["rows"], raw.index('"rows":') + len('"rows":'))
+
+    def test_nested_read_start_stays_preferred_before_flat_fallback(self):
+        tokenizer = FakeTokenizer()
+        answers = {"other": "x", "record.amount": 12}
+        raw = '{"record.amount": 11, "record": {"amount": 12}, "other": "x"}'
+        _, starts = value_starts(tokenizer, raw, answers)
+        nested_key = raw.index('"amount":') + len('"amount":')
+        self.assertEqual(starts["record.amount"], nested_key)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,12 @@
 """FDEM: field-level structured extraction from documents and page images with a fine-tuned small model."""
 
+from typing import TYPE_CHECKING
+
 __all__ = ["Extractor", "ExtractionError", "fields_from_json_schema", "fields_from_pydantic"]
+
+if TYPE_CHECKING:
+    from fdem.schema import fields_from_json_schema, fields_from_pydantic
+    from fdem.serve import ExtractionError, Extractor
 
 
 def __getattr__(name):

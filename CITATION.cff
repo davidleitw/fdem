@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use fdem, please cite it as below."
+title: "FDEM: Field-level Data Extraction Model"
+abstract: "Two models (fine-tunes of Qwen3.5-4B and Qwen3.5-9B) and a Python package that fill a list of typed fields from document text, a page image or a PDF page, leaving fields the document does not state empty, plus a benchmark with every model's answers and the reviewers' verdicts."
+type: software
+authors:
+  - family-names: Lei
+    given-names: David
+    alias: davidleitw
+version: 0.1.0
+# date-released: pending (release date not set)
+license: Apache-2.0
+repository-code: "https://github.com/davidleitw/fdem"
+url: "https://github.com/davidleitw/fdem"
+keywords:
+  - document extraction
+  - structured extraction
+  - information extraction
+  - vision language model
+  - benchmark

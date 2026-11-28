@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" role="img" aria-labelledby="title desc">
+  <title id="title">One field list, 30 receipts as text</title>
+  <desc id="desc">fdem-9b: 6.7 documents per second without cache, 12.3 with cache (1.84x). fdem-4b: 21.7 documents per second without cache, 32.3 with cache (1.49x). NuExtract3: 27.2 documents per second without cache, 31.5 with cache (1.16x).</desc>
+  <g font-family="-apple-system, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif">
+    <text x="32" y="26" fill="#f0efec" font-size="16" font-weight="600">One field list, 30 receipts as text</text>
+    <text x="32" y="47" fill="#c3c2b7" font-size="13">Documents per second · one RTX 5090 · vLLM 0.33.0 · 32 requests in flight</text>
+    <rect x="32" y="66" width="12" height="12" rx="3" fill="#d95926"/>
+    <text x="50" y="76" fill="#c3c2b7" font-size="12">No cache</text>
+    <rect x="128" y="66" width="12" height="12" rx="3" fill="#3987e5"/>
+    <text x="146" y="76" fill="#c3c2b7" font-size="12">With cache (serve_vllm.sh flags + one priming request)</text>
+    <line x1="116" y1="90" x2="116" y2="256" stroke="#484f58" stroke-width="1" shape-rendering="crispEdges"/>
+    <line x1="256" y1="90" x2="256" y2="256" stroke="#30363d" stroke-width="1" shape-rendering="crispEdges"/>
+    <line x1="396" y1="90" x2="396" y2="256" stroke="#30363d" stroke-width="1" shape-rendering="crispEdges"/>
+    <line x1="536" y1="90" x2="536" y2="256" stroke="#30363d" stroke-width="1" shape-rendering="crispEdges"/>
+    <text x="32" y="115" dominant-baseline="middle" fill="#f0efec" font-size="14">fdem-9b</text>
+    <path d="M 116 94 H 205.28 A 4 4 0 0 1 209.28 98 V 110 A 4 4 0 0 1 205.28 114 H 116 Z" fill="#d95926"/>
+    <text x="217.28" y="105" dominant-baseline="middle" fill="#f0efec" font-size="13" xml:space="preserve">6.7</text>
+    <path d="M 116 116 H 283.89 A 4 4 0 0 1 287.89 120 V 132 A 4 4 0 0 1 283.89 136 H 116 Z" fill="#3987e5"/>
+    <text x="295.89" y="127" dominant-baseline="middle" fill="#f0efec" font-size="13" xml:space="preserve">12.3  ·  1.84x</text>
+    <text x="32" y="175" dominant-baseline="middle" fill="#f0efec" font-size="14">fdem-4b</text>
+    <path d="M 116 154 H 415.70 A 4 4 0 0 1 419.70 158 V 170 A 4 4 0 0 1 415.70 174 H 116 Z" fill="#d95926"/>
+    <text x="427.70" y="165" dominant-baseline="middle" fill="#f0efec" font-size="13" xml:space="preserve">21.7</text>
+    <path d="M 116 176 H 564.75 A 4 4 0 0 1 568.75 180 V 192 A 4 4 0 0 1 564.75 196 H 116 Z" fill="#3987e5"/>
+    <text x="576.75" y="187" dominant-baseline="middle" fill="#f0efec" font-size="13" xml:space="preserve">32.3  ·  1.49x</text>
+    <text x="32" y="235" dominant-baseline="middle" fill="#f0efec" font-size="14">NuExtract3</text>
+    <path d="M 116 214 H 493.21 A 4 4 0 0 1 497.21 218 V 230 A 4 4 0 0 1 493.21 234 H 116 Z" fill="#d95926"/>
+    <text x="505.21" y="225" dominant-baseline="middle" fill="#f0efec" font-size="13" xml:space="preserve">27.2</text>
+    <path d="M 116 236 H 552.97 A 4 4 0 0 1 556.97 240 V 252 A 4 4 0 0 1 552.97 256 H 116 Z" fill="#3987e5"/>
+    <text x="564.97" y="247" dominant-baseline="middle" fill="#f0efec" font-size="13" xml:space="preserve">31.5  ·  1.16x</text>
+    <line x1="116" y1="256" x2="116" y2="260" stroke="#898781" stroke-width="1" shape-rendering="crispEdges"/>
+    <text x="116" y="274" text-anchor="middle" fill="#898781" font-size="12">0</text>
+    <line x1="256" y1="256" x2="256" y2="260" stroke="#898781" stroke-width="1" shape-rendering="crispEdges"/>
+    <text x="256" y="274" text-anchor="middle" fill="#898781" font-size="12">10</text>
+    <line x1="396" y1="256" x2="396" y2="260" stroke="#898781" stroke-width="1" shape-rendering="crispEdges"/>
+    <text x="396" y="274" text-anchor="middle" fill="#898781" font-size="12">20</text>
+    <line x1="536" y1="256" x2="536" y2="260" stroke="#898781" stroke-width="1" shape-rendering="crispEdges"/>
+    <text x="536" y="274" text-anchor="middle" fill="#898781" font-size="12">30</text>
+    <text x="361" y="294" text-anchor="middle" fill="#898781" font-size="12">documents per second</text>
+  </g>
+</svg>

@@ -596,8 +596,10 @@ class ServeTests(VLLMFixture):
         self.assertEqual(results[0]["model"]["prompt_version"], "general-v7-en")
         prompt = extract.build_prompt(self.tokenizer, "Seller: Acme.",
                                       {"seller": {"type": "text", "instructions": ""}}, "general-v7-en")
-        self.assertTrue(all(call["prompt"] == self.tokenizer.encode(prompt)
-                            for call in self.server.completion_requests()))
+        primer, *requests = self.server.completion_requests()
+        self.assertEqual(primer["max_tokens"], 1)
+        self.assertEqual(len(requests), 6)
+        self.assertTrue(all(call["prompt"] == self.tokenizer.encode(prompt) for call in requests))
         self.assertGreater(self.server.peak, 1)
 
     def test_prompt_version_comes_from_the_model_directory_unless_given(self):
@@ -760,7 +762,8 @@ class ServeTests(VLLMFixture):
                 thread.join()
         self.assertEqual([status for status, _ in responses], [200] * 6)
         self.assertTrue(all(payload["answers"] == {"seller": "小林書店"} for _, payload in responses))
-        self.assertEqual(len(self.server.completion_requests()), 6)
+        self.assertEqual([call["max_tokens"] for call in self.server.completion_requests()],
+                         [1] + [extract.MAX_NEW_TOKENS] * 6)
         self.assertGreater(self.server.peak, 1)
 
     def test_transformers_backend_keeps_single_request_http_server(self):

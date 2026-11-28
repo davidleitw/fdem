@@ -57,6 +57,62 @@ class SchemaFields(unittest.TestCase):
             }},
         })
 
+    def test_nullable_scalars_list_items_and_table_cells_map_like_their_type(self):
+        schema = {
+            "type": "object",
+            "properties": {
+                "title": {"anyOf": [
+                    {"type": "string", "description": "Branch description"},
+                    {"type": "null"},
+                ], "description": "Outer description"},
+                "when": {"type": ["null", "string"], "format": "date"},
+                "tags": {"type": "array", "items": {
+                    "oneOf": [{"type": "string"}, {"type": "null"}],
+                }},
+                "rows": {"type": "array", "items": {"type": "object", "properties": {
+                    "amount": {"anyOf": [
+                        {"type": "number", "description": "Cell branch"},
+                        {"type": "null"},
+                    ], "description": "Cell description"},
+                }}},
+            },
+        }
+        self.assertEqual(fields_from_json_schema(schema), {
+            "title": {"type": "text", "instructions": "Outer description"},
+            "when": {"type": "date", "instructions": ""},
+            "tags": {"type": "list", "instructions": "", "items": "text"},
+            "rows": {"type": "list", "instructions": "", "items": {
+                "amount": {"type": "number", "instructions": "Cell description"},
+            }},
+        })
+
+    def test_nullable_union_outer_description_wins_over_ref_branch(self):
+        schema = {
+            "$defs": {"Value": {"type": "string", "description": "Branch description"}},
+            "type": "object",
+            "properties": {"value": {"oneOf": [
+                {"$ref": "#/$defs/Value"},
+                {"type": "null"},
+            ], "description": "Outer description"}},
+        }
+        self.assertEqual(fields_from_json_schema(schema), {
+            "value": {"type": "text", "instructions": "Outer description"},
+        })
+
+    def test_pydantic_optional_table_keeps_its_rows(self):
+        # The shape Pydantic v2 writes for lines: list[Line] | None = None with amount: float | None = None.
+        schema = {
+            "$defs": {"Line": {"type": "object", "title": "Line", "properties": {
+                "amount": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": None, "title": "Amount"},
+            }}},
+            "type": "object",
+            "properties": {"lines": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/Line"}}, {"type": "null"}],
+                                     "default": None, "title": "Lines"}},
+        }
+        self.assertEqual(fields_from_json_schema(schema), {
+            "lines": {"type": "list", "instructions": "", "items": {"amount": {"type": "number", "instructions": ""}}},
+        })
+
     def test_pydantic_adapter_only_needs_model_json_schema(self):
         class Model:
             @classmethod
@@ -72,6 +128,10 @@ class SchemaFields(unittest.TestCase):
             ("enabled", {"type": "boolean"}, "fields.enabled"),
             ("status", {"type": "string", "enum": ["open", "closed"]}, "fields.status"),
             ("value", {"anyOf": [{"type": "string"}, {"type": "number"}]}, "fields.value"),
+            ("many", {"oneOf": [{"type": "string"}, {"type": "number"}, {"type": "null"}]},
+             "fields.many"),
+            ("types", {"type": ["string", "number", "null"]}, "fields.types"),
+            ("shaped", {"type": "number", "anyOf": [{"type": "string"}, {"type": "null"}]}, "fields.shaped"),
             ("address", {"type": "object", "properties": {"city": {"type": "string"}}},
              "fields.address"),
             ("rows", {"type": "array", "items": {"type": "object", "properties": {

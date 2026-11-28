@@ -1,9 +1,11 @@
 """fdem HTTP API, v1. POST /v1/extract fills a list of fields from a document; GET /v1/health reports readiness.
 At startup the server loads the model and runs one warm-up request; it accepts requests only if that succeeds.
 
-Usage: python -m fdem.serve --model <model dir> [--backend vllm|transformers] [--port 8000]
+Usage: python -m fdem.serve --model <model dir> [--backend vllm|chat|transformers] [--port 8000]
        Start vLLM as in examples/serve_vllm.sh, then:
        python -m fdem.serve --backend vllm --model <model dir> --vllm-url http://127.0.0.1:8091
+       Or start an OpenAI-compatible chat server (llama-server, Ollama, mlx-vlm or LM Studio), then:
+       python -m fdem.serve --backend chat --model <model dir> --server-url http://127.0.0.1:8080/v1
 The model directory's fdem.json names the prompt version the model was trained on; --prompt overrides it.
 For vLLM, max-model-len must be >=16384 (MAX_TOTAL_TOKENS), vision must be enabled, and the local tokenizer directory must match the served model. Confidence requires returned logprobs; for image input, confidence can be missing when the returned tokens cannot be matched to the answer text.
 Call: curl -s localhost:8000/v1/extract -d '{"state": "Seller: Kobayashi Bookstore. Total: 320 dollars. Pick up by August 5.",
@@ -28,8 +30,9 @@ The entire encoded request must still fit this limit. Null image, pdf, page and 
   image           one PNG, JPEG or WebP. HTTP: base64 or data URL; library: bytes, base64 or data URL. Decoded bytes are at most
                   25165824, each edge at most 10000 pixels, and the image at most 40000000 pixels. The image is decoded and
                   checked against its file signature before it reaches the model. JPEG includes camera JPEGs identified as MPO.
-                  Standard base64 may contain whitespace. Image input needs vLLM, or the transformers backend
-                  on a model folder with its image processor (preprocessor_config.json), such as the released models.
+                  Standard base64 may contain whitespace. Image input needs vLLM, a chat server whose model reads images,
+                  or the transformers backend on a model folder with its image processor (preprocessor_config.json),
+                  such as the released models.
   pdf             one PDF. HTTP: base64 or data URL; library: bytes, base64 or data URL. Decoded bytes are at most 25165824.
                   Only the selected page's text is extracted; each Poppler call has a 30-second timeout and a
                   25165824-byte stdout cap. Stderr is discarded. A timeout returns 400 invalid_pdf. No OCR is run.
@@ -67,14 +70,18 @@ Response 200: {"answers", "confidence", "null_reasons", "spans", "unresolved", "
 A path names a value: "field", "field[i]" (list item) or "field[i].col" (row cell). i counts the model's list, so field[i] is
 answers[field][i] in every section.
   answers     Every field. Typed values are normalized (see format). Null means no usable value: not in the document, or listed in
-              unresolved/dropped. A list item that was removed (source check, conversion) leaves a null at its index. When
-              every item of a nonempty list is removed the whole field is null; [] always means the document says there are none.
-  confidence  {field: number} from 0 to 1, read from the model's own output probabilities, rounded to 4 decimals. For an
+              unresolved/dropped. In a list of a typed item (items: number, date, ...) or a table, an item or cell that was
+              removed (source check, conversion) leaves a null at its index; when every item of a nonempty list is removed
+              the whole field is null (items_removed). A text list (no items, or items "text") passes the source check
+              whole or not at all: one item without evidence makes the field null (not_in_source). [] always means the
+              document says there are none.
+  confidence  {field: number|null} from 0 to 1, read from the model's own output probabilities, rounded to 4 decimals. For an
               answer that is not null: exp(lowest log-probability among the tokens of the field's value); a list's value is
               the whole list. For a null the model itself wrote (null_reasons: not_stated): the probability it gave to null
               at that point, so a low number means it saw something it might have filled. It ranks answers; it is not a
-              calibrated probability of being right. Omitted for nulls with any other reason, and when output token ids
-              cannot be lined up with the text.
+              calibrated probability of being right. With vLLM and transformers a field has no entry when there is no
+              score: a null with any other reason, or output token ids that cannot be lined up with the text. With the chat
+              backend every field has an entry, null when there is no score.
   null_reasons {field: reason} for every top-level field whose answer is null, exactly one reason each:
                 not_stated     the model read the document and gave no value (see confidence[field])
                 a reason of unresolved (conflict, low_confidence, order_unclear, no_year, no_day, relative, am_pm_unclear,
@@ -139,6 +146,7 @@ import base64
 import binascii
 import io
 import json
+import logging
 import math
 import os
 import re
@@ -146,15 +154,17 @@ import selectors
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 import traceback
 import warnings
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any, Self
 
 from fdem import extract
 from fdem.grounding import (DURATION_UNITS, ISO, NUMERIC_DATE, YEAR_MONTH, YEARLESS, clock_inference, conflict_values,
@@ -233,7 +243,7 @@ def validate(body):
             return invalid(code, message, top)
 
         # Field names must be English: the model was trained only on English names; material and answers may use any language
-        if not cell and not (name.isascii() and any(c.isalpha() for c in name)):
+        if not cell and (not isinstance(name, str) or not (name.isascii() and any(c.isalpha() for c in name))):
             return fail(f"field names must be English (ASCII characters), e.g. invoice_number; got: {name}")
         types = tuple(t for t in extract.TYPES if not cell or t != "list")
         if not isinstance(spec, dict) or spec.get("type") not in types:
@@ -249,7 +259,7 @@ def validate(body):
                 if not items:
                     return fail(f"fields.{name}.items must be a nonempty object of cell specs")
                 for col, sub in items.items():
-                    if not (col.isascii() and any(c.isalpha() for c in col)):
+                    if not isinstance(col, str) or not (col.isascii() and any(c.isalpha() for c in col)):
                         return fail(f"field names must be English (ASCII characters), e.g. invoice_number; got: {col}")
                     if err := check_spec(top, f"{name}.items.{col}", sub, cell=True):
                         return err
@@ -298,7 +308,8 @@ def render(value, kind, fmt):
     return re.sub(r"%(.)", lambda m: parts[m[1]], fmt)
 
 
-def finish(answers, dropped, fields, state, reference, confidence=None, min_confidence=None):
+def finish(answers, dropped, fields, state, reference, confidence=None, min_confidence=None,
+           include_unknown_confidence=False):
     """Check sources, convert typed values, then gate on confidence (confidence: {field: number} from the model's
     log-probabilities, None when unknown). Return the response sections. Original item indices are kept in every section."""
     originals = answers
@@ -323,8 +334,13 @@ def finish(answers, dropped, fields, state, reference, confidence=None, min_conf
         if value is None:
             return None
         t, fmt, result, notes = spec["type"], spec.get("format"), value, []
-        if t == "date" and YEAR_MONTH.fullmatch(value):  # general-v8-en: no day stated; a format with a day cannot be written
-            if fmt is not None:
+        if t == "number" and isinstance(value, float) and not math.isfinite(value):  # NaN, Infinity, 1e400: not JSON
+            dropped[path] = "wrong_type"
+            return None
+        if t == "date" and (ISO.fullmatch(value) or YEAR_MONTH.fullmatch(value)) and not extract.standard_date(value):
+            result = None  # shaped like a standard date but not on the calendar (2026-02-30): unparsed below
+        elif t == "date" and YEAR_MONTH.fullmatch(value):  # general-v8-en: no day stated; a format with a day cannot be written
+            if fmt is not None and "%d" in fmt:
                 unresolved[path] = {"reason": "no_day", "found": [value]}
                 return None
         elif t == "date" and not ISO.fullmatch(value):
@@ -352,6 +368,9 @@ def finish(answers, dropped, fields, state, reference, confidence=None, min_conf
                 context.prec = max(28, len(number.as_tuple().digits) + abs(number.adjusted()) + 8)
                 rounded = number.quantize(Decimal(1).scaleb(-spec["decimals"]), rounding=ROUND_HALF_UP)
             result = int(rounded) if spec["decimals"] == 0 else float(rounded)
+            if isinstance(result, float) and not math.isfinite(result):  # too large for a float: Infinity is not JSON
+                dropped[path] = "wrong_type"
+                return None
         if result is None:
             reason = unresolved_reading(t, value, reference)
             if "candidates" in reason:
@@ -391,15 +410,21 @@ def finish(answers, dropped, fields, state, reference, confidence=None, min_conf
     for name, spec in fields.items():
         c, floor = (confidence or {}).get(name), spec.get("min_confidence", min_confidence)
         if answers[name] is None:
+            if include_unknown_confidence and name in (confidence or {}):
+                kept[name] = None
             continue
         if floor is not None and (c is None or c < floor):  # no reading: the gate cannot vouch for the value
             unresolved[name] = {"reason": "low_confidence", "value": answers[name], "confidence": c}
             answers[name] = None
+            if include_unknown_confidence:
+                kept[name] = c
             for section in (spans, inferred):
                 for path in [p for p in section if p == name or p.startswith(f"{name}[")]:
                     del section[path]
         elif c is not None:
             kept[name] = c
+        elif include_unknown_confidence:
+            kept[name] = None
     null_reasons = {}
     for name in fields:
         if answers[name] is not None:
@@ -429,7 +454,7 @@ class ThreadingAPIServer(ThreadingHTTPServer):
 
 
 class ExtractionError(Exception):
-    """An extraction failure with the HTTP API's status and error details."""
+    """An extraction failure carrying ``status``, ``code``, ``message`` and HTTP-body ``extra`` attributes."""
 
     def __init__(self, status, code, message, **extra):
         super().__init__(message)
@@ -667,37 +692,78 @@ def prompt_version_of(model_dir):
 
 
 class Extractor:
-    """Full extraction without HTTP. Construct with vllm() or transformers().
+    """Full extraction without HTTP. Construct with vllm(), chat() or transformers().
 
-    Concurrent extract() calls on one instance are supported only for vLLM.
+    Concurrent extract() calls on one instance are supported for vLLM and chat servers.
     The prompt version comes from the model directory's fdem.json unless given.
     """
 
+    _VLLM_PRIMER_MIN_TOKENS = 64
+    _VLLM_PRIMER_CACHE_LIMIT = 256
+    _VLLM_PRIMER_SENTINELS = ("A", "Z")
+
     def __init__(self, tokenizer, model, device, info):
         self.tokenizer, self.model, self.device, self.info = tokenizer, model, device, info
+        if device == "vllm":
+            self._vllm_primer_lock = threading.Lock()
+            self._vllm_primer_openings = {}
+            self._vllm_primed_openings = {}
+            self._vllm_primer_inflight = {}
         # vLLM serves images; a PyTorch model does when it was loaded with its image processor (released folders)
-        self.reads_images = device == "vllm" or hasattr(model, "fdem_processor")
+        self.reads_images = device in ("vllm", "chat") or hasattr(model, "fdem_processor")
 
     @classmethod
-    def _load(cls, model_dir, device, backend, prompt_version=None, vllm_url=extract.VLLM_URL):
+    def _load(cls, model_dir, device, backend, prompt_version=None, vllm_url=extract.VLLM_URL,
+              chat_url=extract.CHAT_URL, chat_model=None, chat_server_kind="chat", chat_kwargs=None,
+              chat_api_key=None):
         model_dir = str(model_dir)
         if prompt_version is None:
             prompt_version = prompt_version_of(model_dir)
         elif prompt_version not in extract.PROMPTS:
             raise ValueError(f"unknown prompt_version {prompt_version!r}")
-        tokenizer, model = extract.load_model(model_dir, device, vllm_url)
+        if device == "vllm":
+            tokenizer, model = extract.load_model(model_dir, device, vllm_url)
+        elif device == "chat":
+            tokenizer, model = extract.load_model(model_dir, device, chat_url=chat_url, chat_model=chat_model,
+                                                  chat_server_kind=chat_server_kind, chat_kwargs=chat_kwargs,
+                                                  chat_api_key=chat_api_key)
+        else:
+            tokenizer, model = extract.load_model(model_dir, device)
         info = {"model_id": model_dir, "prompt_version": prompt_version, "backend": backend}
         if backend == "vllm":
             info |= {"vllm_url": vllm_url, "served_model_id": model.model_id}
+        elif backend == "chat":
+            info |= {"server_url": chat_url, "server_kind": chat_server_kind, "served_model_id": model.model_id}
         return cls(tokenizer, model, device, info)
 
     @classmethod
-    def vllm(cls, model_dir, vllm_url=extract.VLLM_URL, prompt_version=None):
-        """Load a local tokenizer and generate through the matching vLLM server."""
+    def vllm(cls, model_dir: str | os.PathLike[str], vllm_url=extract.VLLM_URL, prompt_version=None) -> Self:
+        """Load a local tokenizer and generate through the matching vLLM server.
+
+        The first text request with a new field list sends the shared start of its prompt ahead with
+        ``max_tokens=1`` when it is at least 64 tokens long so vLLM can reuse it.
+        """
         return cls._load(model_dir, "vllm", "vllm", prompt_version, vllm_url)
 
     @classmethod
-    def transformers(cls, model_dir, device=None, prompt_version=None):
+    def chat(cls, model_dir: str | os.PathLike[str], server_url=extract.CHAT_URL, model_id=None, server_kind="chat",
+             chat_kwargs=None, api_key=None, prompt_version=None) -> Self:
+        """Load a local tokenizer and generate through an OpenAI-compatible chat server.
+
+        Args:
+            model_dir: Local tokenizer/model directory.
+            server_url: Chat server base URL; ``/v1`` is added when absent.
+            model_id: Served model id; discovered from ``/v1/models`` when absent.
+            server_kind: Server runtime used to send its switch for turning thinking off.
+            chat_kwargs: Extra fields merged into each chat-completions request.
+            api_key: Optional API key sent as a Bearer token.
+            prompt_version: Prompt version, or the version named by ``fdem.json``.
+        """
+        return cls._load(model_dir, "chat", "chat", prompt_version, chat_url=server_url, chat_model=model_id,
+                         chat_server_kind=server_kind, chat_kwargs=chat_kwargs, chat_api_key=api_key)
+
+    @classmethod
+    def transformers(cls, model_dir: str | os.PathLike[str], device=None, prompt_version=None) -> Self:
         """Load with PyTorch; choose CUDA, MPS, then CPU when device is omitted."""
         if device is None:
             import torch
@@ -705,9 +771,27 @@ class Extractor:
             device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
         return cls._load(model_dir, device, "transformers", prompt_version)
 
-    def extract(self, state=None, fields=None, reference_date=None, min_confidence=None,
-                image=None, pdf=None, page=None, mode=None) -> dict:
-        """Return the API's full success body, or raise ExtractionError with its error details."""
+    def extract(self, state: str | None = None, fields: dict[str, dict[str, Any]] | None = None,
+                reference_date: str | None = None, min_confidence: float | None = None,
+                image: bytes | str | None = None, pdf: bytes | str | None = None,
+                page: int | None = None, mode: str | None = None) -> dict[str, Any]:
+        """Extract fields from text, an image, or one PDF page.
+
+        Args:
+            state: Document text; required alone or optional with an image.
+            fields: Field specifications to extract.
+            reference_date: YYYY-MM-DD date used to resolve incomplete dates.
+            min_confidence: Confidence gate from 0 to 1.
+            image: Image bytes, base64, or a data URL; may be supplied with state.
+            pdf: PDF bytes, base64, or a data URL; cannot be combined with state or image.
+            page: 1-based PDF page number.
+            mode: PDF mode: ``text``, ``image``, or ``image_text``.
+
+        Valid combinations are state alone, image with or without state, and PDF alone.
+        Returns the full success response dictionary.
+        Raises:
+            ExtractionError: The HTTP-style failure, with ``status``, ``code``, ``message``, and ``extra`` attributes.
+        """
         body = {"fields": fields}
         if state is not None:
             body["state"] = state
@@ -752,6 +836,8 @@ class Extractor:
                 result = extract.extract_image(self.model, self.tokenizer, model_state, model_fields, image_data,
                                                mime_type, self.info["prompt_version"], logprobs=True, usage=generation_usage)
             else:
+                if self.device == "vllm" and "image" not in body and "pdf" not in body:
+                    self._prime_vllm_text(model_state, model_fields)
                 result = extract.extract(self.model, self.tokenizer, self.device, model_state, model_fields,
                                          self.info["prompt_version"], logprobs=True, usage=generation_usage)
         except extract.InputTooLongError as e:
@@ -776,9 +862,14 @@ class Extractor:
             elif cell := re.fullmatch(r"(.+)\[(\d+)\]\.(.+)", path):
                 result["answers"][cell[1]][int(cell[2])][cell[3]] = value
         reference = date.fromisoformat(body["reference_date"]) if "reference_date" in body else None
-        confidence = {k: round(math.exp(lp), 4) for k, lp in result.get("lp_min", {}).items() if lp is not None}
+        if self.device == "chat":
+            confidence = {name: (round(math.exp(result.get("lp_min", {}).get(name)), 4)
+                                 if result.get("lp_min", {}).get(name) is not None else None)
+                          for name in fields}
+        else:
+            confidence = {k: round(math.exp(lp), 4) for k, lp in result.get("lp_min", {}).items() if lp is not None}
         response = finish(result["answers"], result["dropped"], fields, state, reference,
-                           confidence, body.get("min_confidence")) | {
+                           confidence, body.get("min_confidence"), include_unknown_confidence=self.device == "chat") | {
                           "model": self.info.copy(),
                           "usage": {"prompt_tokens": result["prompt_tokens"],
                                     "cached_tokens": generation_usage.get("cached_tokens"),
@@ -788,16 +879,88 @@ class Extractor:
             response["state"] = state
         return response
 
-    def extract_many(self, fields, documents, max_workers=8) -> list:
+    @staticmethod
+    def _vllm_lcp(first, second):
+        length = 0
+        for left, right in zip(first, second):
+            if left != right:
+                break
+            length += 1
+        return tuple(first[:length])
+
+    def _vllm_opening(self, model_fields):
+        """Return the prompt prefix that is independent of the material for this field list."""
+        prompt_version = self.info["prompt_version"]
+        cache_key = (prompt_version, extract.fields_json(model_fields))
+        with self._vllm_primer_lock:
+            if cache_key in self._vllm_primer_openings:
+                return self._vllm_primer_openings[cache_key]
+            sentinel_ids = []
+            for sentinel in self._VLLM_PRIMER_SENTINELS:
+                prompt = extract.build_prompt(self.tokenizer, sentinel, model_fields, prompt_version)
+                sentinel_ids.append(extract._vllm_prompt_ids(self.tokenizer, prompt))
+            opening = self._vllm_lcp(*sentinel_ids)
+            self._vllm_primer_openings[cache_key] = opening
+            if len(self._vllm_primer_openings) > self._VLLM_PRIMER_CACHE_LIMIT:
+                del self._vllm_primer_openings[next(iter(self._vllm_primer_openings))]
+            return opening
+
+    def _prime_vllm_opening(self, opening):
+        """Send one prefix request, allowing concurrent requests for the same prefix to share it."""
+        # ponytail: an opening stays marked primed after vLLM evicts it; re-prime when usage shows fewer cached tokens if that matters.
+        with self._vllm_primer_lock:
+            if opening in self._vllm_primed_openings:
+                return
+            event = self._vllm_primer_inflight.get(opening)
+            owner = event is None
+            if owner:
+                event = threading.Event()
+                self._vllm_primer_inflight[opening] = event
+        if not owner:
+            event.wait()
+            return
+        try:
+            self.model._request("/v1/completions", {
+                "model": self.model.model_id, "prompt": list(opening), "max_tokens": 1, "temperature": 0,
+            })
+        except Exception:
+            logging.getLogger(__name__).debug("vLLM prompt cache primer failed", exc_info=True)
+        else:
+            with self._vllm_primer_lock:
+                self._vllm_primed_openings[opening] = None
+                if len(self._vllm_primed_openings) > self._VLLM_PRIMER_CACHE_LIMIT:
+                    del self._vllm_primed_openings[next(iter(self._vllm_primed_openings))]
+        finally:
+            with self._vllm_primer_lock:
+                self._vllm_primer_inflight.pop(opening, None)
+                event.set()
+
+    def _prime_vllm_text(self, state, model_fields):
+        prompt_version = self.info["prompt_version"]
+        prompt = extract.build_prompt(self.tokenizer, state, model_fields, prompt_version)
+        request_ids = extract._vllm_prompt_ids(self.tokenizer, prompt)
+        if len(request_ids) + extract.MAX_NEW_TOKENS > extract.MAX_TOTAL_TOKENS:
+            return
+        opening = self._vllm_lcp(self._vllm_opening(model_fields), request_ids)
+        if len(opening) >= self._VLLM_PRIMER_MIN_TOKENS:
+            self._prime_vllm_opening(opening)
+
+    def extract_many(self, fields: dict[str, dict[str, Any]], documents: Iterable[str | Mapping[str, Any]],
+                     max_workers: int | None = None) -> list[dict[str, Any] | Exception]:
         """Extract one shared field list from documents, preserving input order.
 
         A document may be a state string, or a mapping of the document arguments accepted by
         :meth:`extract` (for example ``{"state": text}`` or ``{"image": data}``).  Each
-        result is either the same response returned by ``extract`` or the exception raised for
-        that document.  vLLM runs the first request alone to seed its prompt cache, then runs
-        the remaining requests with at most ``max_workers`` workers; Transformers stays
-        sequential because its model is not safe to share across concurrent calls.
+        slot contains either the response returned by ``extract`` or the exception raised for
+        that document. vLLM dispatches all documents with up to ``max_workers`` concurrent
+        workers. Chat runs the first document alone, then runs the rest with the same worker
+        limit. ``None`` selects the backend default: 32 for vLLM and 8 for chat. Transformers
+        stays sequential.
         """
+        if isinstance(documents, (str, bytes, Mapping)):
+            raise TypeError("documents must be an iterable of documents (strings or mappings); use extract() for one document")
+        if max_workers is None:
+            max_workers = 32 if self.device == "vllm" else 8
         if type(max_workers) is not int or max_workers < 1:
             raise ValueError("max_workers must be a positive integer")
         documents = list(documents)
@@ -814,31 +977,43 @@ class Extractor:
             except Exception as error:
                 return error
 
-        if self.device != "vllm":
+        if self.device not in ("vllm", "chat"):
             return [one(document) for document in documents]
 
-        results = [one(documents[0])]
-        remaining = documents[1:]
-        if remaining:
-            workers = min(max_workers, len(remaining))
+        results = []
+        if self.device == "chat":
+            results.append(one(documents[0]))
+            documents = documents[1:]
+        if documents:
+            workers = min(max_workers, len(documents))
             with ThreadPoolExecutor(max_workers=workers) as pool:
-                results.extend(pool.map(one, remaining))
+                results.extend(pool.map(one, documents))
         return results
 
 
 def main():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description="Extract typed fields from document text, images, or PDF pages.")
     parser.add_argument("--model", required=True, help="model directory (merged weights, tokenizer, fdem.json)")
-    parser.add_argument("--backend", choices=["vllm", "transformers"], default="vllm")
-    parser.add_argument("--vllm-url", default=extract.VLLM_URL)
+    parser.add_argument("--backend", choices=["vllm", "chat", "transformers"], default="vllm",
+                        help="inference backend: vLLM, OpenAI-compatible chat, or Transformers")
+    parser.add_argument("--vllm-url", help="vLLM base URL (default http://127.0.0.1:8091)")
+    parser.add_argument("--server-url", help="OpenAI-compatible chat base URL (default http://127.0.0.1:8080/v1)")
+    parser.add_argument("--server-model", help="served chat model id; otherwise discover it from /v1/models")
+    parser.add_argument("--server-kind", choices=extract.CHAT_SERVER_KINDS, default="chat",
+                        help="the runtime behind --server-url, so fdem sends its switch for turning thinking off")
+    parser.add_argument("--chat-api-key", help="API key sent to the chat server as a Bearer token")
     parser.add_argument("--prompt", choices=extract.PROMPTS, help="override the prompt version named in fdem.json")
-    parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8000, help="HTTP port (default: 8000)")
+    parser.add_argument("--host", default="127.0.0.1", help="HTTP bind host (default: 127.0.0.1)")
     args = parser.parse_args()
 
     try:
         if args.backend == "vllm":
-            extractor = Extractor.vllm(args.model, args.vllm_url, args.prompt)
+            extractor = Extractor.vllm(args.model, args.vllm_url or extract.VLLM_URL, args.prompt)
+        elif args.backend == "chat":
+            extractor = Extractor.chat(args.model, args.server_url or args.vllm_url or extract.CHAT_URL,
+                                       args.server_model, args.server_kind, api_key=args.chat_api_key,
+                                       prompt_version=args.prompt)
         else:
             extractor = Extractor.transformers(args.model, prompt_version=args.prompt)
     except (OSError, ValueError, extract.ModelServerError) as e:
@@ -906,7 +1081,7 @@ def main():
             self.reply(200, response)
 
     # Limitation: the transformers backend handles one request at a time; vLLM batches concurrent requests.
-    server_class = ThreadingAPIServer if args.backend == "vllm" else APIServer
+    server_class = ThreadingAPIServer if args.backend in ("vllm", "chat") else APIServer
     server = server_class((args.host, args.port), Handler)
     print(f"ready: http://{args.host}:{args.port}  {info}", flush=True)
     server.serve_forever()

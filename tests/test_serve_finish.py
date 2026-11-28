@@ -7,10 +7,12 @@ marked in inferred[path]; source positions are in spans[path]; a field below min
 Run from the repository root: python -m pytest tests
 """
 
+import json
 import unittest
 from datetime import date
 
-from fdem.serve import finish, validate
+from fdem.extract import standard
+from fdem.serve import ExtractionError, Extractor, finish, validate
 
 TIME = {"type": "time", "instructions": ""}
 TEXT = {"type": "text", "instructions": ""}
@@ -51,6 +53,30 @@ class Finish(unittest.TestCase):
             "meet": [{"reason": "am_pm", "found": ["8點"], "readings": ["08:00", "20:00"]}],
             "slots[0]": [{"reason": "am_pm", "found": ["8點半"], "readings": ["08:30", "20:30"]}],
             "slots[1]": [{"reason": "am_pm", "found": ["8點"], "readings": ["08:00", "20:00"]}]})
+
+    def test_nonfinite_numbers_are_dropped_without_nan_json(self):
+        rounded = {"type": "number", "decimals": 2}
+        fields = {"plain": NUMBER, "scalar": rounded, "values": rounded | {"type": "list", "items": "number"},
+                  "rows": {"type": "list", "items": {"amount": rounded}}}
+        for literal in ("Infinity", "-Infinity", "NaN", "1e400"):
+            value = json.loads(literal)
+            # With text the source check removes them first; image-only answers reach the conversion.
+            for state, reason in (("", "wrong_type"), ("Total: 2.", "not_in_source")):
+                with self.subTest(literal=literal, state=state):
+                    out = run({"plain": value, "scalar": value, "values": [value, 2], "rows": [{"amount": value}]},
+                              fields, state)
+                    self.assertEqual(out["answers"], {"plain": None, "scalar": None, "values": [None, 2.0],
+                                                      "rows": [{"amount": None}]})
+                    self.assertEqual(out["dropped"], dict.fromkeys(
+                        ("plain", "scalar", "values[0]", "rows[0].amount"), reason))
+                    json.dumps(out, allow_nan=False)
+
+    def test_large_integer_is_not_checked_by_float_conversion(self):
+        value = 10 ** 400
+        self.assertTrue(standard(value, NUMBER))  # the general-v8-en contract check must not overflow
+        out = run({"amount": value, "rounded": value}, {"amount": NUMBER, "rounded": NUMBER | {"decimals": 2}}, "")
+        self.assertEqual((out["answers"], out["dropped"]), ({"amount": value, "rounded": None}, {"rounded": "wrong_type"}))
+        json.dumps(out, allow_nan=False)
 
 
 class ListPlaceholders(unittest.TestCase):
@@ -155,6 +181,21 @@ class Format(unittest.TestCase):
         out = run({"t": "20:00"}, fields, "晚餐 8點開始")
         self.assertEqual(out["answers"], {"t": "20.00"})
         self.assertEqual(out["inferred"]["t"][0]["readings"], ["08.00", "20.00"])
+
+    def test_valid_year_month_renders_without_a_day_or_stays_as_written(self):
+        fields = {"plain": DATE, "year_first": DATE | {"format": "%Y-%m"}, "month_first": DATE | {"format": "%m/%Y"}}
+        out = run(dict.fromkeys(fields, "2021-06"), fields, "")
+        self.assertEqual(out["answers"], {"plain": "2021-06", "year_first": "2021-06", "month_first": "06/2021"})
+
+    def test_invalid_standard_dates_are_unparsed(self):
+        for value in ("2026-02-30", "2026-13-01", "2026-13"):
+            with self.subTest(value=value):
+                out = run({"due": value}, {"due": DATE}, "")
+                self.assertEqual(out["answers"], {"due": None})
+                self.assertEqual(out["unresolved"], {"due": {"reason": "unparsed", "found": [value]}})
+                self.assertNotIn("due", out["dropped"])
+        out = run({"due": "2026-02-30"}, {"due": DATE}, "Year 2026. Due February 30.")  # passes the source check
+        self.assertEqual((out["answers"], out["null_reasons"]), ({"due": None}, {"due": "unparsed"}))
 
     def test_validate_accepts_and_rejects_directives(self):
         def body(spec):
@@ -331,6 +372,18 @@ class Validate(unittest.TestCase):
                 self.assertEqual(validate(body)["code"], code, body)
         self.assertEqual(validate({"state": "x", "fields": {"a": {"type": "blob"}}})["field"], "a")
         self.assertIsNone(validate(ok | {"min_confidence": 0.5, "reference_date": "2026-07-20"}))
+
+    def test_non_string_field_and_column_names_use_invalid_field(self):
+        extractor = Extractor(object(), object(), "cpu", {})
+        message = "field names must be English (ASCII characters), e.g. invoice_number; got: 1"
+        for fields in ({1: TEXT}, {"rows": {"type": "list", "items": {1: TEXT}}}):
+            with self.subTest(fields=fields):
+                error = validate({"state": "x", "fields": fields})
+                self.assertEqual((error["code"], error["message"]), ("invalid_field", message))
+                with self.assertRaises(ExtractionError) as raised:
+                    extractor.extract("x", fields)
+                self.assertEqual((raised.exception.status, raised.exception.code, raised.exception.message),
+                                 (400, "invalid_field", message))
 
 
 if __name__ == "__main__":

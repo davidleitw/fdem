@@ -2,7 +2,7 @@
 
 python library_example.py invoice.json                          # vLLM server at VLLM_URL
 python library_example.py invoice.json --backend transformers   # in-process PyTorch (pip install ".[torch]" in a clone of the repository)
-python library_example.py fields.json --image page.png          # a page image (vLLM backend only)
+python library_example.py fields.json --image page.png          # a page image (either backend)
 MODEL_DIR must point at the model directory.
 """
 

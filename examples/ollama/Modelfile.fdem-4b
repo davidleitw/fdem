@@ -1,0 +1,10 @@
+FROM ./fdem-4b-Q4_K_M.gguf
+FROM ./mmproj-fdem-4b-bf16.gguf
+PARAMETER temperature 0
+PARAMETER num_ctx 16384
+PARAMETER num_predict 1024
+# Greedy extraction; the template below starts the answer after an empty think block, and fdem's requests set reasoning_effort "none".
+# source-chat-template-sha256: 7530191e747c2d1ddc01cd015cb8acb8e89df7bec2e5d7723f80e450328a6e5b
+TEMPLATE """
+{{- range .Messages -}}{{- if eq .Role "system" -}}{{ printf "<|im_start|>system\n%s<|im_end|>\n" .Content -}}{{- else if eq .Role "user" -}}{{ printf "<|im_start|>user\n%s<|im_end|>\n" .Content -}}{{- else if eq .Role "assistant" -}}{{ printf "<|im_start|>assistant\n%s<|im_end|>\n" .Content -}}{{- end -}}{{- end -}}{{ printf "<|im_start|>assistant\n<think>\n\n</think>\n\n" }}
+"""

@@ -207,6 +207,11 @@ def times_in(text):
     return {value for readings, _, _, _ in _clock_readings(text) for value in readings}
 
 
+def _clock_matches(value, readings):
+    """Match an HH:MM answer to a written clock with optional seconds in the same minute."""
+    return value in readings or (len(value) == 5 and any(reading.startswith(value + ":") for reading in readings))
+
+
 def clock_inference(value, state):
     """How the source supports the clock time value (HH:MM): None when no occurrence leaves its am/pm open, else
     {"found": wordings, "readings": every reading they allow} for the occurrences that allow it without am/pm, a period
@@ -215,13 +220,13 @@ def clock_inference(value, state):
     as stated."""
     found, readings = [], set()
     for options, explicit, wording, _ in _clock_readings(state):
-        if value not in options or explicit:
+        if not _clock_matches(value, options) or explicit:
             continue
         colon = re.search(r"(\d{1,2})[:：](\d{2})", wording)
         if colon and f"{int(colon[1]):02d}:{colon[2]}" == value[:5]:
             continue
         found.append(wording)
-        readings |= options
+        readings |= {option[:len(value)] for option in options}  # an HH:MM answer reads 8:30:12 as 08:30 or 20:30
     return {"found": found, "readings": sorted(readings)} if found else None
 
 
@@ -422,11 +427,11 @@ def grounded(value, spec_or_type, state):
                 re.search(rf"\b{MONTHS[month - 1]}|(?<!\d)0?{month}(?!\d)", state, re.I))
         return value.strip() != "" and value in state
     if type_ == "time":
-        return value in times_in(state) if TIME_ISO.fullmatch(value) else bool(value.strip()) and value in state
+        return _clock_matches(value, times_in(state)) if TIME_ISO.fullmatch(value) else bool(value.strip()) and value in state
     if type_ == "datetime":
         if DATETIME_ISO.fullmatch(value):
             day, clock = value.split("T")
-            return valid_datetime(value) and date_grounded(day, state) and clock in times_in(state)
+            return valid_datetime(value) and date_grounded(day, state) and _clock_matches(clock, times_in(state))
         return bool(value.strip()) and value in state
     if type_ == "duration":
         match = DURATION.fullmatch(value)
@@ -586,10 +591,10 @@ def _date_spans(iso, text):
 
 
 def _time_spans(value, text):
-    """Where the text writes this HH:MM clock time; None when an occurrence is spelled with English hour words
-    (they shift positions, so the occurrence count would be wrong)."""
-    spans = [span for readings, _, _, span in _clock_readings(text, words=False) if value in readings]
-    if len(spans) != sum(value in readings for readings, _, _, _ in _clock_readings(text)):
+    """Where the text writes this clock time; an HH:MM answer includes written seconds in its full span.
+    None when an occurrence is spelled with English hour words (they shift positions, so the occurrence count would be wrong)."""
+    spans = [span for readings, _, _, span in _clock_readings(text, words=False) if _clock_matches(value, readings)]
+    if len(spans) != sum(_clock_matches(value, readings) for readings, _, _, _ in _clock_readings(text)):
         return None
     return _outer(spans)
 
