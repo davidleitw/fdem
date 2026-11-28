@@ -173,7 +173,7 @@ ollama create fdem-4b -f fdem-4b-gguf/Modelfile.fdem-4b
 fdem-serve --model fdem-4b --backend chat --server-kind ollama --server-url http://127.0.0.1:11434/v1 --server-model fdem-4b
 ```
 
-Whether page images work through Ollama: <!-- pending: release run --> pending.
+Page images work through Ollama: in the release smoke test (Ollama 0.40.18, Q4_K_M, 50 held-back rows), both models answered all 25 page-image rows. How often the answers matched llama-server's: [results.md](results.md#ollama).
 
 **LM Studio**: load the GGUF and its vision projector, start the local server (port 1234), then:
 

@@ -3,35 +3,31 @@
   <img alt="FDEM: read the page, fill what's there, say what isn't" src="docs/images/banner-light.png">
 </picture>
 
-**fdem (Field-level Data Extraction Model)** fills a list of fields from one document: text, a page image or one PDF page. It returns one typed value per field. When the document does not state a field, the value is null and the response gives the reason. Each value also comes with where it appears in the text and a confidence score. There are two models, fdem-4b and fdem-9b, fine-tuned from Qwen3.5-4B and Qwen3.5-9B, plus a Python package that builds the prompt the models were trained on and checks their answers.
+**English** | [中文說明](README.zh-TW.md)
 
-Models: [fdem-4b](https://huggingface.co/davidleitw/fdem-4b), [fdem-9b](https://huggingface.co/davidleitw/fdem-9b). Benchmark: [fdem-benchmark](https://huggingface.co/datasets/davidleitw/fdem-benchmark). [中文說明](README.zh-TW.md)
+**fdem (Field-level Data Extraction Model)** reads one document and fills in the fields you list, such as an invoice number, a date or a total. The document can be text, a page image or one PDF page. Each field gets one value of the type you asked for, such as a number or a date. When the document does not state a field, the value is null and the response says why. Each value also comes with where it appears in the text and a confidence score. fdem is two models, fdem-4b and fdem-9b, fine-tuned (trained further) from Qwen3.5-4B and Qwen3.5-9B, plus a Python package that builds the prompt the models were trained on and checks their answers.
+
+Models: [fdem-4b](https://huggingface.co/davidleitw/fdem-4b), [fdem-9b](https://huggingface.co/davidleitw/fdem-9b). Benchmark: [fdem-benchmark](https://huggingface.co/datasets/davidleitw/fdem-benchmark).
 
 <!-- video: the launch video is being redone; add its link here -->
 
-![How a request flows through fdem](docs/images/flow.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.svg">
+  <img alt="How a request flows through fdem: you send a document and a field list, fdem builds the prompt, fdem-4b or fdem-9b answers each field, fdem checks and converts the answers, and you get typed answers, a reason for every null, where each value sits in the text, and confidence scores" src="docs/images/flow-light.svg">
+</picture>
 
-## What it does well, and where it is weaker
+## What it does well
 
-Numbers come from the two benchmark sets described below: the held-back half (933 documents kept out of training, 343 of them English) and the real-usage set (198 business, legal, government and web documents). "Open models" means the open-weight models of 9B parameters or less that we ran on the same documents.
+The numbers come from two benchmark sets (test documents with expected answers, described below). The held-back half is 933 documents kept out of training, 343 of them English. The real-usage set is 198 business, legal, government and web documents. "Open models" means models of 9B parameters or less with downloadable weights that we ran on the same documents.
 
-Where it does well:
-
-- **It leaves fields empty when the document does not state them.** Fields the document leaves empty that a model filled anyway: on the English held-back documents, 8 (fdem-9b) and 6 (fdem-4b) of 218, against 19 to 119 for the open models. On the real-usage set, 21 and 20 of 390, against 67 to 92. On Japanese receipts, 7 and 8 of 156, against 38 to 107 (LFM2 1.2B Extract fills 5, but leaves 1,061 of the 1,077 stated fields blank).
-- **Fewest wrong or invented values among the open models.** Wrong answers plus filled empty fields, per 100 fields: on the English held-back documents fdem-9b 0.82 and fdem-4b 1.17, then NuExtract3 1.54 and the base Qwen3.5-9B 1.67. On the real-usage set fdem-9b 6.36 and fdem-4b 6.77, then the base Qwen3.5-9B 7.98. Claude Sonnet (0.31) and Claude Haiku (0.76) are lower on the English held-back documents.
-- **Fast on batches with one field list.** fdem sends the shared start of the prompt once, and the vLLM server reuses it for every document. On 30 receipts as text, one RTX 5090, the vLLM server alone without and with the prompt cache: fdem-4b 21.7 → 32.3 documents per second, fdem-9b 6.7 → 12.3. NuExtract3 under the same setup goes from 27.2 to 31.5, so fdem-4b ends up as fast even though its prompt is 1.5 times as long.
-- **Answers you can check.** The API returns each text value's character offsets in the document, a reason for each null, and a confidence score. A value that does not appear in the document text is removed and listed under `dropped`.
-
-Where it is weaker:
-
-- **It answers fewer stated fields than its base model.** The untrained Qwen3.5-9B gets more stated fields right (English held-back 2,915 against 2,901 for fdem-9b; real-usage 1,636 against 1,608) and, on the real-usage set, has fewer wrong answers (105 against 116). fdem leaves more fields blank and fills far fewer empty ones.
-- **Real documents are harder than the held-back half.** On the real-usage set fdem-9b gets 91.1% of the stated fields right and 6.6% wrong.
-- **Japanese with fdem-9b.** On Japanese receipts fdem-9b gets 48 of 1,077 stated fields wrong, more than NuExtract3 (32), Gemma 4 E4B (32) and LLM-jp-4.1 8B (36). fdem-4b gets 25 wrong. The untrained Qwen3.5-9B also gets 51 wrong there.
-- **Chinese reading questions.** On DRCD fdem-9b gets 917 of 948 right: the most among the open models, fewer than Gemma 4 31B (934), the Clairic preview (931), Claude Sonnet (927) and GPT-6 Luna (926).
+- **It leaves a field empty when the document does not state it.** Fields the document leaves empty that a model filled anyway: on the English held-back documents, 8 (fdem-9b) and 7 (fdem-4b) of 218, against 19 to 119 for the open models. On the real-usage set, 21 of 390 for both, against 67 to 92. On Japanese held-back receipts, 6 (fdem-9b) and 8 (fdem-4b) of 156, against 38 to 107 (LFM2 1.2B Extract fills 5, but leaves 1,061 of the 1,077 stated fields blank).
+- **Fewest wrong or invented values among the open models on English and real-usage documents.** Wrong answers plus filled empty fields, per 100 fields: on the English held-back documents fdem-9b 0.85 and fdem-4b 1.17, then NuExtract3 at 1.54 and Qwen3.5-9B, the base model fdem-9b was trained from, at 1.67. On the real-usage set fdem-9b 6.50 and fdem-4b 6.82, then Qwen3.5-9B at 7.98.
+- **Fast when many documents share one field list.** Their prompts start the same way, so fdem sends that start once and the vLLM server (the program that runs the model) reuses it for every document. This reuse is the prompt cache. On 30 receipts as text, one RTX 5090, the vLLM server alone without and with the prompt cache: fdem-4b 21.7 → 32.3 documents per second, fdem-9b 6.7 → 12.3. NuExtract3 under the same setup goes from 27.2 to 31.5, so fdem-4b ends up as fast even though its prompt is 1.5 times as long.
+- **Answers you can check.** The API returns the position in the text of each value it finds, a reason for each null, and a confidence score. A value that does not appear in the document text is removed and listed under `dropped`.
 
 ## Quick start
 
-You need Python 3.12 or later. The PyPI name is not chosen yet, so install from the repository:
+These steps install fdem, start a model and read an invoice. You need Python 3.12 or later. The PyPI name is not chosen yet, so install from the repository:
 
 ```bash
 git clone https://github.com/davidleitw/fdem && cd fdem
@@ -48,7 +44,7 @@ hf download davidleitw/fdem-9b --local-dir fdem-9b
 MODEL_DIR=fdem-9b ./examples/serve_vllm.sh        # vLLM on :8091, the fdem API on :8000
 ```
 
-When it prints a line starting with `ready:`, leave it running and use a second terminal in the same folder for the steps below. No NVIDIA GPU: see [without vLLM](#without-vllm) and [llama.cpp, Ollama, LM Studio and MLX](#llamacpp-ollama-lm-studio-and-mlx).
+When it prints a line starting with `ready:`, leave it running and use a second terminal in the same folder for the steps below. No NVIDIA GPU? See [without vLLM](#without-vllm) and [llama.cpp, Ollama, LM Studio and MLX](#llamacpp-ollama-lm-studio-and-mlx).
 
 ### 2. Read fields from a document
 
@@ -79,7 +75,7 @@ print(result["null_reasons"])
 {'due_date': 'not_stated'}
 ```
 
-The invoice gives no due date, so `due_date` is None and `null_reasons` says why. `NT$3,480` became the number 3480. The result also holds `spans` (where each value is in the text) and `confidence`; every key is in [docs/api.md](docs/api.md#response).
+The invoice gives no due date, so `due_date` is None and `null_reasons` says why (`not_stated`). `NT$3,480` became the number 3480. The result also holds `spans` (where each value is in the text) and `confidence`; every key is in [docs/api.md](docs/api.md#response).
 
 ### 3. The same request over HTTP
 
@@ -119,7 +115,7 @@ Each field has an English name and a `type`. `instructions` is optional and tell
 | `text` | the text as the document writes it | `{"type": "text", "instructions": "Supplier company name"}` |
 | `number` | a number (`NT$3,480` gives 3480) | `{"type": "number", "decimals": 2}` |
 | `date` | `YYYY-MM-DD`, or your own `format` | `{"type": "date", "format": "%d/%m/%Y"}` |
-| `time` | `HH:MM`, 24-hour | `{"type": "time"}` |
+| `time` | `HH:MM` or `HH:MM:SS`, 24-hour | `{"type": "time"}` |
 | `datetime` | `YYYY-MM-DDTHH:MM` | `{"type": "datetime"}` |
 | `duration` | a number in `unit` (seconds, minutes, hours, days, weeks, months or years) | `{"type": "duration", "unit": "hours"}` |
 | `list` | a list of `items` (text unless you name another type) | `{"type": "list", "items": "date"}` |
@@ -176,7 +172,7 @@ page = extractor.extract(fields=fields, pdf=Path("invoice.pdf").read_bytes(), pa
 print(photo["answers"], page["answers"])
 ```
 
-`receipt.jpg` and `invoice.pdf` stand for your own files. A PDF page is read from its text layer and its rendered image together. PDF input needs Poppler (`apt install poppler-utils` or `brew install poppler`). On an image without text, values cannot be checked against the document text, and `checked` says `unchecked`.
+`receipt.jpg` and `invoice.pdf` stand for your own files. A PDF page is read from its text layer and its rendered image together. PDF input needs Poppler, a PDF toolkit (`apt install poppler-utils` or `brew install poppler`). On an image without text, values cannot be checked against the document text, and `checked` says `unchecked`.
 
 ### 7. Fields from a Pydantic model
 
@@ -202,11 +198,11 @@ print(fields)
 
 ### Without vLLM
 
-Download the model (`hf download davidleitw/fdem-4b --local-dir fdem-4b`), `pip install ".[torch]"`, and use `Extractor.transformers("fdem-4b")` in place of `Extractor.vllm(...)`, or `fdem-serve --model fdem-4b --backend transformers` for the HTTP API. The model then runs inside Python, one request at a time: fdem-4b took a median 5 s per benchmark page image on an RTX 5090.
+To run the model inside Python, without vLLM: download the model (`hf download davidleitw/fdem-4b --local-dir fdem-4b`), `pip install ".[torch]"`, and use `Extractor.transformers("fdem-4b")` in place of `Extractor.vllm(...)`, or `fdem-serve --model fdem-4b --backend transformers` for the HTTP API. This runs one request at a time: fdem-4b took a median 5 s per benchmark page image on an RTX 5090.
 
 ### llama.cpp, Ollama, LM Studio and MLX
 
-These runtimes serve the GGUF and MLX variants. Put fdem in front of them as the client (`--backend chat`): fdem builds the trained prompt, sends it to the runtime's OpenAI-compatible `/v1/chat/completions` endpoint, and checks and converts the answer.
+These runtimes (programs that run models locally) serve the GGUF and MLX variants (smaller copies of the weights). Put fdem in front of them as the client (`--backend chat`): fdem builds the trained prompt, sends it to the runtime's OpenAI-compatible `/v1/chat/completions` endpoint, and checks and converts the answer.
 
 ```bash
 # tokenizer and fdem.json only; fdem needs them to build the prompt
@@ -231,18 +227,18 @@ fdem-serve --model fdem-4b --backend chat --server-kind lm-studio --server-url h
 
 Each `fdem-serve` starts the fdem API on port 8000. `--server-model` names the model when the runtime lists more than one. In Python: `Extractor.chat("fdem-4b", server_url="http://127.0.0.1:8080/v1", server_kind="llama-server")`.
 
-The published scores carry over only on this path, with fdem as the client. Calling Ollama or llama.cpp directly with your own prompt skips the trained prompt and the answer checks, and its results are not measured. Confidence needs per-token log-probabilities from the runtime; when they are missing (LM Studio, for one), every `confidence` is null, and a `min_confidence` threshold then rejects every filled value. Details per runtime: [docs/cookbook.md](docs/cookbook.md#local-runtimes-through-the-generic-backend) and [docs/api.md](docs/api.md#openai-compatible-chat-servers).
+The published scores hold only on this path, with fdem as the client. Calling Ollama or llama.cpp directly with your own prompt skips the trained prompt and the answer checks, and its results are not measured. Confidence needs the runtime to return token log-probabilities (the model's probability for each word piece). When they are missing (LM Studio, for one), every `confidence` is null, and a `min_confidence` threshold then rejects every filled value. Details per runtime: [docs/cookbook.md](docs/cookbook.md#local-runtimes-through-the-generic-backend) and [docs/api.md](docs/api.md#openai-compatible-chat-servers).
 
 ## Models and variants
 
-Both models read text and page images. Field names must be English; documents and answers can be in any language.
+Both models read text and page images. Field names must be English; documents and answers can be in any language. FP8, GGUF and MLX are smaller copies of the full bf16 weights.
 
 | Repository | Base model | Format | Runtime | Weights | Scores |
 |---|---|---|---|---|---|
 | [fdem-9b](https://huggingface.co/davidleitw/fdem-9b) | Qwen3.5-9B | bf16 safetensors | vLLM 0.33.0, Transformers | 19.3 GB | [below](#results) |
 | [fdem-4b](https://huggingface.co/davidleitw/fdem-4b) | Qwen3.5-4B | bf16 safetensors | vLLM 0.33.0, Transformers | 9.3 GB | [below](#results) |
-| [fdem-9b-FP8](https://huggingface.co/davidleitw/fdem-9b-FP8), [fdem-4b-FP8](https://huggingface.co/davidleitw/fdem-4b-FP8) | same | FP8 (llm-compressor FP8_DYNAMIC) | vLLM 0.33.0 | pending | pending |
-| [fdem-9b-GGUF](https://huggingface.co/davidleitw/fdem-9b-GGUF), [fdem-4b-GGUF](https://huggingface.co/davidleitw/fdem-4b-GGUF) | same | GGUF Q8_0 and Q4_K_M, BF16 vision projector | llama.cpp, Ollama, LM Studio | pending | pending |
+| [fdem-9b-FP8](https://huggingface.co/davidleitw/fdem-9b-FP8), [fdem-4b-FP8](https://huggingface.co/davidleitw/fdem-4b-FP8) | same | FP8 (llm-compressor FP8_DYNAMIC) | vLLM 0.33.0 | 14.0 GB, 6.8 GB | [docs/results.md](docs/results.md#compressed-variants) |
+| [fdem-9b-GGUF](https://huggingface.co/davidleitw/fdem-9b-GGUF), [fdem-4b-GGUF](https://huggingface.co/davidleitw/fdem-4b-GGUF) | same | GGUF Q8_0 and Q4_K_M, BF16 vision projector | llama.cpp, Ollama, LM Studio | Q8_0 9.5 GB, 4.5 GB; Q4_K_M 5.6 GB, 2.7 GB; vision projector 0.92 GB, 0.68 GB | [docs/results.md](docs/results.md#compressed-variants) |
 | [fdem-9b-MLX-4bit](https://huggingface.co/davidleitw/fdem-9b-MLX-4bit), [fdem-4b-MLX-4bit](https://huggingface.co/davidleitw/fdem-4b-MLX-4bit), [fdem-4b-MLX-8bit](https://huggingface.co/davidleitw/fdem-4b-MLX-8bit) | same | MLX 4-bit and 8-bit | mlx-vlm on Apple Silicon | pending | pending |
 
 <!-- pending: release run -->
@@ -251,15 +247,15 @@ Pick fdem-9b by default. Pick fdem-4b when the 9B does not fit, for Japanese, or
 
 ## Results
 
-Every model answered the same documents. Answers that did not match the expected answer were judged by reviewers who did not see which model wrote them. Right, Wrong and Blank count the fields the document states. "Filled empty fields" counts fields the document leaves empty that the model filled anyway. The last column is (Wrong + Filled empty fields) per 100 fields. Full tables, Chinese and Japanese, and how each model was run: [docs/results.md](docs/results.md).
+Every model below answered the same benchmark documents. Answers that did not match the expected answer were judged by reviewers who did not see which model wrote them. Right, Wrong and Blank count the fields the document states. "Filled empty fields" counts fields the document leaves empty that the model filled anyway. The last column is (Wrong + Filled empty fields) per 100 fields. Every model's numbers on every set, and how each model was run: [docs/results.md](docs/results.md).
 
 **English, held-back half** (343 documents; 2,957 stated fields, 218 empty). Selected rows:
 
 <!-- from: .venv/bin/python benchmark/score.py (section "English"; rows selected and regrouped; last column derived) -->
 | Model | Right | Wrong | Blank | Filled empty fields | Documents fully right | Wrong + filled per 100 |
 |---|---|---|---|---|---|---|
-| **fdem-9b** | 2,901 | 18 | 38 | 8 / 218 | 303 / 343 | **0.82** |
-| **fdem-4b** | 2,896 | 31 | 30 | 6 / 218 | 296 / 343 | **1.17** |
+| **fdem-9b** | 2,900 | 19 | 38 | 8 / 218 | 302 / 343 | **0.85** |
+| **fdem-4b** | 2,899 | 30 | 28 | 7 / 218 | 297 / 343 | **1.17** |
 | nuextract3 | 2,897 | 30 | 30 | 19 / 218 | 281 / 343 | 1.54 |
 | qwen3.5-9b (base model) | 2,915 | 20 | 22 | 33 / 218 | 285 / 343 | 1.67 |
 | qwen3.5-4b (base model) | 2,892 | 48 | 17 | 39 / 218 | 269 / 343 | 2.74 |
@@ -274,40 +270,42 @@ Every model answered the same documents. Answers that did not match the expected
 <!-- from: .venv/bin/python benchmark/score.py --data benchmark/data/real-usage.jsonl (rows regrouped; last column derived) -->
 | Model | Right | Wrong | Blank | Filled empty fields | Documents fully right | Wrong + filled per 100 |
 |---|---|---|---|---|---|---|
-| **fdem-9b** | 1,608 | 116 | 41 | 21 / 390 | 100 / 198 | **6.36** |
-| **fdem-4b** | 1,578 | 126 | 61 | 20 / 390 | 86 / 198 | **6.77** |
+| **fdem-9b** | 1,607 | 119 | 39 | 21 / 390 | 100 / 198 | **6.50** |
+| **fdem-4b** | 1,573 | 126 | 66 | 21 / 390 | 84 / 198 | **6.82** |
 | qwen3.5-9b (base model) | 1,636 | 105 | 24 | 67 / 390 | 93 / 198 | 7.98 |
 | nuextract3 | 1,583 | 160 | 22 | 77 / 390 | 68 / 198 | 11.00 |
 | qwen3.5-4b (base model) | 1,577 | 152 | 36 | 92 / 390 | 66 / 198 | 11.32 |
 | clairic-flash (142 of 198 documents) | 882 | 79 | 47 | 25 / 203 | 60 / 142 | 8.59 |
 
-clairic-flash, Cloudflare's hosted extraction model, has answered 142 of the 198 documents so far, and its row counts only those. Its field schema cannot express some fields (currency, document type, item tables and others), so on 133 documents it was not asked them and they are left out of its row; it is not directly comparable to the other rows.
+clairic-flash, Cloudflare's hosted extraction model, has answered 142 of the 198 documents so far, and its row counts only those. Its field schema cannot express some fields (currency, document type, item tables and others), so on 133 documents it was not asked them, and they are left out of its row. Its row is not directly comparable to the others.
 
-Speed, with hardware and runtime: <!-- pending: release run --> pending (release run on one GPU with vLLM 0.33.0; see [docs/results.md](docs/results.md#speed)). One field list over many documents, with and without the prompt cache: [docs/results.md](docs/results.md#one-field-list-over-many-documents).
+Speed on one RTX 5090 with vLLM 0.33.0, for 200 benchmark documents sent as text, each with its own field list: fdem-4b took a median 0.345 s per document one request at a time and read 11.4 documents per second with 32 requests at once; fdem-9b 0.557 s and 5.6 per second. FP8, GGUF and how each number was measured: [docs/results.md](docs/results.md#speed). One field list over many documents, with and without the prompt cache: [docs/results.md](docs/results.md#one-field-list-over-many-documents).
 
 ## Benchmark
 
-[benchmark/](benchmark/README.md) holds both sets, every model's answers, the reviewers' verdicts and the scorer, so every number above can be recomputed without a GPU:
+[benchmark/](benchmark/README.md) holds both sets, every model's answers, the reviewers' verdicts and the scorer, so every score above can be recomputed without a GPU:
 
 ```bash
 python benchmark/score.py                                        # held-back half, 15 models
 python benchmark/score.py --data benchmark/data/real-usage.jsonl # real-usage set, 6 models
 ```
 
-- **Held-back half**: 933 documents (343 English; 270 Traditional Chinese DRCD passages; 320 Japanese JaWildText receipts), 313 of them as page images, 15 models.
-- **Real-usage set**: 198 documents (140 English, 58 Chinese) of business, legal, government and web text, 25 of them as page images, 6 models. 32 expected answers were corrected after the set was frozen, and the changed cells were judged blind again.
+- **Held-back half**: 933 documents (343 English; 270 Traditional Chinese DRCD reading passages; 320 Japanese JaWildText receipts), 313 of them as page images, 15 models.
+- **Real-usage set**: 198 documents (140 English, 58 Chinese) of business, legal, government and web text, 25 of them as page images, 6 models. After the set was finalized, 32 expected answers were corrected, and the affected answers were judged blind again.
 
-No model was trained on these documents. The page images ship as a zip on the GitHub release, not in git. Sources, licences and scoring rules: [benchmark/README.md](benchmark/README.md).
+fdem was not trained on these documents. The page images ship as a zip on the GitHub release, not in git. Sources, licences and scoring rules: [benchmark/README.md](benchmark/README.md).
 
 ## Limitations
 
-- One page per request. A multi-page PDF is read one page at a time (`page`); merging pages is up to you.
+What fdem does not do, and what it needs:
+
+- One page per request. Read a multi-page PDF one page at a time (`page`) and merge the pages yourself.
 - Up to 20 fields, 200,000 characters of text and 16,384 tokens (prompt plus answer) per request. Field names must be English.
-- On page images without text, values cannot be checked against the document (`checked` is `unchecked`). Most wrong answers on page images that we checked were reading slips: one character wrong or missing in a name or code.
+- On page images without text, values cannot be checked against the document (`checked` is `unchecked`). Most wrong answers on page images that we looked at were reading slips: one character wrong or missing in a name or code.
 - Long text values (a clause, an address with notes) are sometimes cut short. Fields that need counting (number of items, words) are often left blank.
-- `confidence` is read from the model's token probabilities. Use it to sort answers for review; it is not the chance of being right.
-- Measured languages are English, Traditional Chinese (passages) and Japanese (receipts, as text). Other languages are untested.
-- Scores hold for the prompt fdem builds. Calling the weights with another prompt, directly or through Ollama or llama.cpp, is not measured.
+- `confidence` comes from the model's token probabilities. Use it to sort answers for review; it is not the chance of being right.
+- Measured languages are English, Chinese (mostly Traditional) and Japanese (receipts, as text). Other languages are untested.
+- Scores hold only for the prompt fdem builds. Calling the weights with another prompt, directly or through Ollama or llama.cpp, is not measured.
 
 ## Documentation
 
@@ -319,6 +317,8 @@ No model was trained on these documents. The page images ship as a zip on the Gi
 - [CHANGELOG.md](CHANGELOG.md).
 
 ## Development
+
+To run the tests:
 
 ```bash
 pip install -e . pytest

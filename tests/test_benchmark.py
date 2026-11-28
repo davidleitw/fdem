@@ -10,12 +10,12 @@ score = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(score)
 
 # English: right, wrong, blank, filled empty fields, documents fully right (README results table)
-EXPECTED = {"fdem-4b": (2896, 31, 30, 6, 296), "fdem-9b": (2901, 18, 38, 8, 303),
+EXPECTED = {"fdem-4b": (2899, 30, 28, 7, 297), "fdem-9b": (2900, 19, 38, 8, 302),
             "qwen3.5-9b": (2915, 20, 22, 33, 285), "nuextract3": (2897, 30, 30, 19, 281),
             "claude-sonnet": (2894, 10, 53, 0, 302)}
 # Real usage: right, wrong, blank, unreviewed, filled empty fields, empty fields, documents. clairic-flash has
 # answered 142 of the 198 documents so far; rerunning the export changes its line.
-REAL_USAGE = {"fdem-9b": (1608, 116, 41, 0, 21, 390, 198), "fdem-4b": (1578, 126, 61, 0, 20, 390, 198),
+REAL_USAGE = {"fdem-9b": (1607, 119, 39, 0, 21, 390, 198), "fdem-4b": (1573, 126, 66, 0, 21, 390, 198),
               "nuextract3": (1583, 160, 22, 0, 77, 390, 198), "qwen3.5-4b": (1577, 152, 36, 0, 92, 390, 198),
               "qwen3.5-9b": (1636, 105, 24, 0, 67, 390, 198), "clairic-flash": (882, 79, 47, 0, 25, 203, 142)}
 

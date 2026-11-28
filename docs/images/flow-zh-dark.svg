@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="456" viewBox="0 0 1200 456" role="img" aria-labelledby="title desc" xml:lang="zh-Hant">
+  <title id="title">一個請求在 fdem 裡的流程</title>
+  <desc id="desc">你送出文件和欄位清單。文件可以是文字、頁面圖片或 PDF 的一頁。欄位清單包含名稱、型別和指示。fdem 組出模型訓練時用的 prompt。fdem-4b 或 fdem-9b 讀文件並回答每個欄位，可在 vLLM、llama.cpp、Ollama、LM Studio 或 MLX 上執行。fdem 逐一檢查答案，有文件文字時會找出原值，捨棄原文找不到的值，並將日期、時間和數字轉成指定型別。有足夠資料時會計算 confidence。你拿到指定型別的值、每個 null 的原因、找得到的原文位置，以及可取得的 confidence 分數。以水系統許可申請表為例，facility_name 保持 Sierra Ridge Water Co.，application_date 從 14 March 2026 轉為 2026-03-14，annual_fee 從 $1,250.00 轉為 1250。permit_number 欄位留白，回傳 null，原因是文件沒寫。</desc>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .ink { fill: #F0F5FF; }
+    .body { fill: #C0D2EB; }
+    .accent { fill: #91C0FF; }
+    .model-ink { fill: #FFFFFF; }
+    .model-body { fill: #EAF3FF; }
+    .paper { fill: #111F34; stroke: #6485AE; stroke-width: 1.5; }
+    .model { fill: #214F91; stroke: #83B5FC; stroke-width: 1.5; }
+    .arrow { fill: none; stroke: #83B5FC; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+    .heading { font-weight: 700; }
+    .label { font-weight: 600; }
+  </style>
+  <rect width="1200" height="456" fill="#0D1727"/>
+    <text x="24" y="46" font-size="34" class="ink heading">一個請求在 fdem 裡的流程</text>
+  <g>
+    <rect x="24" y="68" width="193" height="176" rx="12" class="paper"/>
+    <text x="38" y="99" font-size="23" class="ink heading">你送出</text>
+    <text x="38" y="126" font-size="18" class="accent label">文件</text>
+    <text x="38" y="146" font-size="18" class="body">文字、頁面圖片</text>
+    <text x="38" y="166" font-size="18" class="body">或 PDF 的一頁</text>
+    <text x="38" y="187" font-size="18" class="accent label">欄位清單</text>
+    <text x="38" y="207" font-size="18" class="body">名稱、型別、指示</text>
+
+    <rect x="242" y="68" width="184" height="176" rx="12" class="paper"/>
+    <text x="256" y="99" font-size="20" class="ink heading">fdem 組 prompt</text>
+    <text x="256" y="128" font-size="18" class="body">把文件和欄位清單</text>
+    <text x="256" y="152" font-size="18" class="body">放進模型訓練時</text>
+    <text x="256" y="176" font-size="18" class="body">用的格式。</text>
+    <rect x="451" y="68" width="250" height="176" rx="12" class="model"/>
+    <text x="465" y="99" font-size="23" class="model-ink heading">fdem-4b 或 fdem-9b</text>
+    <text x="465" y="128" font-size="18" class="model-ink">讀取文件，並回答</text>
+    <text x="465" y="151" font-size="18" class="model-ink">你指定的每個欄位</text>
+
+    <text x="465" y="198" font-size="18" class="model-body">可用 vLLM、llama.cpp、</text>
+    <text x="465" y="221" font-size="18" class="model-body">Ollama、LM Studio 或 MLX</text>
+    <rect x="726" y="68" width="226" height="176" rx="12" class="paper"/>
+    <text x="740" y="99" font-size="20" class="ink heading">fdem 逐一檢查答案</text>
+    <text x="740" y="128" font-size="18" class="body">有文件文字就比對</text>
+    <text x="740" y="150" font-size="18" class="body">找不到就捨棄該值</text>
+    <text x="740" y="180" font-size="18" class="body">日期、時間、數字</text>
+    <text x="740" y="202" font-size="18" class="body">轉成指定型別</text>
+    <text x="740" y="226" font-size="18" class="body">計算 confidence</text>
+    <rect x="977" y="68" width="199" height="176" rx="12" class="paper"/>
+    <text x="991" y="99" font-size="23" class="ink heading">你拿到</text>
+    <text x="991" y="128" font-size="18" class="body">指定型別的答案</text>
+    <text x="991" y="151" font-size="18" class="body">每個 <tspan class="mono">null</tspan> 的原因</text>
+    <text x="991" y="174" font-size="18" class="body">值在原文的位置</text>
+    <text x="991" y="197" font-size="18" class="body">confidence 分數</text>
+    <text x="991" y="220" font-size="18" class="body">（若可取得）</text>
+    <path class="arrow" d="M217 156H242m-7-5 7 5-7 5"/>
+    <path class="arrow" d="M426 156H451m-7-5 7 5-7 5"/>
+    <path class="arrow" d="M701 156H726m-7-5 7 5-7 5"/>
+    <path class="arrow" d="M952 156H977m-7-5 7 5-7 5"/>
+  </g>
+  <g>
+    <rect x="24" y="264" width="1152" height="170" rx="12" class="paper"/>
+    <text x="43" y="291" font-size="22" class="ink heading">範例 · 水系統許可申請表</text>
+    <rect x="37" y="354" width="1126" height="23" rx="4" fill="#172841"/>
+    <rect x="37" y="402" width="1126" height="23" rx="4" fill="#172841"/>
+    <path d="M43 323H1157" stroke="#6485AE" stroke-width="1.25"/>
+    <text x="43" y="315" font-size="18" class="body label">欄位</text>
+    <text x="258" y="315" font-size="18" class="body label">文件上寫的</text>
+    <text x="559" y="315" font-size="18" class="body label">fdem 查核</text>
+    <text x="859" y="315" font-size="18" class="body label">回傳值</text>
+    <text x="43" y="347" font-size="18" class="accent mono">facility_name</text>
+    <text x="258" y="347" font-size="18" class="ink mono">"Sierra Ridge Water Co."</text>
+    <text x="559" y="347" font-size="18" class="body">找到原文字串</text>
+    <text x="859" y="347" font-size="18" class="ink mono label">"Sierra Ridge Water Co."</text>
+    <text x="43" y="371" font-size="18" class="accent mono">application_date</text>
+    <text x="258" y="371" font-size="18" class="ink mono">"14 March 2026"</text>
+    <text x="559" y="371" font-size="18" class="body">核對日期並轉型</text>
+    <text x="859" y="371" font-size="18" class="ink mono label">"2026-03-14"</text>
+    <text x="43" y="395" font-size="18" class="accent mono">annual_fee</text>
+    <text x="258" y="395" font-size="18" class="ink mono">"$1,250.00"</text>
+    <text x="559" y="395" font-size="18" class="body">核對金額並轉型</text>
+    <text x="859" y="395" font-size="18" class="ink mono label">1250</text>
+    <text x="43" y="419" font-size="18" class="accent mono">permit_number</text>
+    <text x="258" y="419" font-size="18" class="body">欄位留白</text>
+    <text x="559" y="419" font-size="18" class="body">原文無值</text>
+    <text x="859" y="419" font-size="18" class="ink mono label">null</text>
+    <text x="913" y="419" font-size="18" class="body">·  文件沒寫</text>
+  </g>
+</svg>

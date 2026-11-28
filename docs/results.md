@@ -7,7 +7,7 @@ Two benchmark sets, both in [benchmark/](../benchmark/README.md):
 
 Every model answered the same documents. An answer is right when it equals the expected (gold) answer or a listed alternative after Unicode, case and whitespace folding. Every other filled answer was judged by reviewers who did not see which model wrote it. Right, Wrong and Blank count the fields the document states. "Filled / empty fields" counts fields the document leaves empty that the model filled anyway. "Unreviewed" counts filled answers with no verdict; it is 0 everywhere here. The last column, where present, is (Wrong + filled empty fields) per 100 fields and is computed from the other columns. The scoring rules are in [benchmark/README.md](../benchmark/README.md#scoring).
 
-<!-- The fdem-4b / fdem-9b rows will be refreshed with the merged release weights' answers; rerun the commands above each table and copy the tables again. -->
+The fdem-4b and fdem-9b answers come from the released merged weights (vLLM 0.33.0, one RTX 5090) and equal the answers of the earlier evaluation run on 99.70% (fdem-4b) and 99.81% (fdem-9b) of the held-back field answers and on 98.53% and 99.50% of the real-usage ones.
 
 ## Held-back half
 
@@ -22,8 +22,8 @@ How models were given each row: fdem, the Qwen3.5 base models, NuExtract3, Gemma
 <!-- from: .venv/bin/python benchmark/score.py (section "English"; rows regrouped; last column derived) -->
 | Model | Right | Wrong | Blank | Unreviewed | Filled / empty fields | Documents fully right | Wrong + filled per 100 |
 |---|---|---|---|---|---|---|---|
-| **fdem-9b** | 2,901 | 18 | 38 | 0 | 8 / 218 | 303 / 343 | 0.82 |
-| **fdem-4b** | 2,896 | 31 | 30 | 0 | 6 / 218 | 296 / 343 | 1.17 |
+| **fdem-9b** | 2,900 | 19 | 38 | 0 | 8 / 218 | 302 / 343 | 0.85 |
+| **fdem-4b** | 2,899 | 30 | 28 | 0 | 7 / 218 | 297 / 343 | 1.17 |
 | *Open, 9B or less* | | | | | | | |
 | nuextract3 | 2,897 | 30 | 30 | 0 | 19 / 218 | 281 / 343 | 1.54 |
 | qwen3.5-9b (base model) | 2,915 | 20 | 22 | 0 | 33 / 218 | 285 / 343 | 1.67 |
@@ -47,8 +47,8 @@ How models were given each row: fdem, the Qwen3.5 base models, NuExtract3, Gemma
 <!-- from: .venv/bin/python benchmark/score.py (section "Chinese (DRCD)"; rows regrouped) -->
 | Model | Right | Wrong | Blank | Unreviewed | Filled / empty fields | Documents fully right |
 |---|---|---|---|---|---|---|
-| **fdem-9b** | 917 | 21 | 10 | 0 | - | 242 / 270 |
-| **fdem-4b** | 891 | 30 | 27 | 0 | - | 222 / 270 |
+| **fdem-9b** | 915 | 23 | 10 | 0 | - | 240 / 270 |
+| **fdem-4b** | 890 | 31 | 27 | 0 | - | 221 / 270 |
 | *Open, 9B or less* | | | | | | |
 | nuextract3 | 1 | 946 | 1 | 0 | - | 0 / 270 |
 | qwen3.5-9b (base model) | 645 | 17 | 286 | 0 | - | 164 / 270 |
@@ -72,8 +72,8 @@ How models were given each row: fdem, the Qwen3.5 base models, NuExtract3, Gemma
 <!-- from: .venv/bin/python benchmark/score.py (section "Japanese (JaWildText)"; rows regrouped; last column derived) -->
 | Model | Right | Wrong | Blank | Unreviewed | Filled / empty fields | Documents fully right | Wrong + filled per 100 |
 |---|---|---|---|---|---|---|---|
-| **fdem-9b** | 1,027 | 48 | 2 | 0 | 7 / 156 | 266 / 320 | 4.46 |
-| **fdem-4b** | 1,046 | 25 | 6 | 0 | 8 / 156 | 283 / 320 | 2.68 |
+| **fdem-9b** | 1,026 | 49 | 2 | 0 | 6 / 156 | 267 / 320 | 4.46 |
+| **fdem-4b** | 1,048 | 23 | 6 | 0 | 8 / 156 | 285 / 320 | 2.51 |
 | *Open, 9B or less* | | | | | | | |
 | nuextract3 | 1,044 | 32 | 1 | 0 | 107 / 156 | 190 / 320 | 11.27 |
 | qwen3.5-9b (base model) | 1,025 | 51 | 1 | 0 | 88 / 156 | 192 / 320 | 11.27 |
@@ -99,8 +99,8 @@ How models were run: fdem-4b with its own prompt (`general-v8-en`), fdem-9b and 
 <!-- from: .venv/bin/python benchmark/score.py --data benchmark/data/real-usage.jsonl (rows regrouped; last column derived) -->
 | Model | Right | Wrong | Blank | Unreviewed | Filled / empty fields | Documents fully right | Wrong + filled per 100 |
 |---|---|---|---|---|---|---|---|
-| **fdem-9b** | 1,608 | 116 | 41 | 0 | 21 / 390 | 100 / 198 | 6.36 |
-| **fdem-4b** | 1,578 | 126 | 61 | 0 | 20 / 390 | 86 / 198 | 6.77 |
+| **fdem-9b** | 1,607 | 119 | 39 | 0 | 21 / 390 | 100 / 198 | 6.50 |
+| **fdem-4b** | 1,573 | 126 | 66 | 0 | 21 / 390 | 84 / 198 | 6.82 |
 | qwen3.5-9b (base model) | 1,636 | 105 | 24 | 0 | 67 / 390 | 93 / 198 | 7.98 |
 | qwen3.5-4b (base model) | 1,577 | 152 | 36 | 0 | 92 / 390 | 66 / 198 | 11.32 |
 | nuextract3 | 1,583 | 160 | 22 | 0 | 77 / 390 | 68 / 198 | 11.00 |
@@ -121,10 +121,10 @@ Both fdem models were fixed before this set was answered, and no checkpoint was 
 | Weights (bf16) | 19.3 GB | 9.3 GB |
 | Prompt version (`fdem.json`) | `general-v7-en` | `general-v8-en` with the type contract |
 | Prompt layout | document, then fields | fields, then document |
-| English held-back: right / wrong / blank, filled empty | 2,901 / 18 / 38, 8 of 218 | 2,896 / 31 / 30, 6 of 218 |
-| Chinese DRCD: right / wrong / blank | 917 / 21 / 10 | 891 / 30 / 27 |
-| Japanese receipts: right / wrong / blank, filled empty | 1,027 / 48 / 2, 7 of 156 | 1,046 / 25 / 6, 8 of 156 |
-| Real-usage: right / wrong / blank, filled empty | 1,608 / 116 / 41, 21 of 390 | 1,578 / 126 / 61, 20 of 390 |
+| English held-back: right / wrong / blank, filled empty | 2,900 / 19 / 38, 8 of 218 | 2,899 / 30 / 28, 7 of 218 |
+| Chinese DRCD: right / wrong / blank | 915 / 23 / 10 | 890 / 31 / 27 |
+| Japanese receipts: right / wrong / blank, filled empty | 1,026 / 49 / 2, 6 of 156 | 1,048 / 23 / 6, 8 of 156 |
+| Real-usage: right / wrong / blank, filled empty | 1,607 / 119 / 39, 21 of 390 | 1,573 / 126 / 66, 21 of 390 |
 
 The type contract: `general-v8-en` asks the model to write every value in its type's standard form (ISO dates, plain numbers). In the benchmark a fdem-4b value that breaks it, such as a date copied as written, counts as blank. The API converts such values in code instead, as it does for fdem-9b.
 
@@ -138,89 +138,82 @@ Each variant was converted from the bf16 release weights and scored on both sets
 
 [fdem-9b-FP8](https://huggingface.co/davidleitw/fdem-9b-FP8). Runtime: vLLM 0.33.0. llm-compressor FP8_DYNAMIC. Real FP8 math on Ada, Hopper and Blackwell GPUs; on an A100 vLLM computes in 16-bit with FP8 weights.
 
-<!-- pending: release run -->
 <!-- from: python benchmark/score.py benchmark/answers/variants/fdem-9b-fp8.jsonl and python benchmark/score.py --data benchmark/data/real-usage.jsonl benchmark/answers/real-usage/variants/fdem-9b-fp8.jsonl -->
 | Set | Right | Wrong | Blank | Filled empty fields | Same answer as bf16 |
 |---|---|---|---|---|---|
-| Held-back English (2,957 stated / 218 empty) | pending | pending | pending | pending | pending |
-| Held-back Chinese (948) | pending | pending | pending | - | pending |
-| Held-back Japanese (1,077 / 156) | pending | pending | pending | pending | pending |
-| Real-usage (1,765 / 390) | pending | pending | pending | pending | pending |
+| Held-back English (2,957 stated / 218 empty) | 2,902 | 18 | 37 | 8 / 218 | 99.8% |
+| Held-back Chinese (948) | 916 | 22 | 10 | - | 98.3% |
+| Held-back Japanese (1,077 / 156) | 1,027 | 48 | 2 | 5 / 156 | 99.3% |
+| Real-usage (1,765 / 390) | 1,599 | 117 | 49 | 21 / 390 | 97.6% |
 
 ### fdem-4b FP8
 
 [fdem-4b-FP8](https://huggingface.co/davidleitw/fdem-4b-FP8). Runtime: vLLM 0.33.0. As for fdem-9b FP8.
 
-<!-- pending: release run -->
 <!-- from: python benchmark/score.py benchmark/answers/variants/fdem-4b-fp8.jsonl and python benchmark/score.py --data benchmark/data/real-usage.jsonl benchmark/answers/real-usage/variants/fdem-4b-fp8.jsonl -->
 | Set | Right | Wrong | Blank | Filled empty fields | Same answer as bf16 |
 |---|---|---|---|---|---|
-| Held-back English (2,957 stated / 218 empty) | pending | pending | pending | pending | pending |
-| Held-back Chinese (948) | pending | pending | pending | - | pending |
-| Held-back Japanese (1,077 / 156) | pending | pending | pending | pending | pending |
-| Real-usage (1,765 / 390) | pending | pending | pending | pending | pending |
+| Held-back English (2,957 stated / 218 empty) | 2,896 | 32 | 29 | 7 / 218 | 99.4% |
+| Held-back Chinese (948) | 891 | 38 | 19 | - | 97.2% |
+| Held-back Japanese (1,077 / 156) | 1,048 | 25 | 4 | 10 / 156 | 98.6% |
+| Real-usage (1,765 / 390) | 1,575 | 128 | 62 | 23 / 390 | 96.8% |
 
 ### fdem-9b GGUF Q8_0
 
 [fdem-9b-GGUF](https://huggingface.co/davidleitw/fdem-9b-GGUF). Runtime: llama.cpp llama-server with the fdem generic backend. BF16 vision projector.
 
-<!-- pending: release run -->
 <!-- from: python benchmark/score.py benchmark/answers/variants/fdem-9b-gguf-q8_0.jsonl and python benchmark/score.py --data benchmark/data/real-usage.jsonl benchmark/answers/real-usage/variants/fdem-9b-gguf-q8_0.jsonl -->
 | Set | Right | Wrong | Blank | Filled empty fields | Same answer as bf16 |
 |---|---|---|---|---|---|
-| Held-back English (2,957 stated / 218 empty) | pending | pending | pending | pending | pending |
-| Held-back Chinese (948) | pending | pending | pending | - | pending |
-| Held-back Japanese (1,077 / 156) | pending | pending | pending | pending | pending |
-| Real-usage (1,765 / 390) | pending | pending | pending | pending | pending |
+| Held-back English (2,957 stated / 218 empty) | 2,909 | 17 | 31 | 8 / 218 | 99.3% |
+| Held-back Chinese (948) | 917 | 21 | 10 | - | 98.7% |
+| Held-back Japanese (1,077 / 156) | 1,027 | 48 | 2 | 6 / 156 | 99.8% |
+| Real-usage (1,765 / 390) | 1,604 | 116 | 45 | 20 / 390 | 98.5% |
 
 ### fdem-9b GGUF Q4_K_M
 
 [fdem-9b-GGUF](https://huggingface.co/davidleitw/fdem-9b-GGUF). Runtime: llama.cpp llama-server with the fdem generic backend. BF16 vision projector.
 
-<!-- pending: release run -->
 <!-- from: python benchmark/score.py benchmark/answers/variants/fdem-9b-gguf-q4_k_m.jsonl and python benchmark/score.py --data benchmark/data/real-usage.jsonl benchmark/answers/real-usage/variants/fdem-9b-gguf-q4_k_m.jsonl -->
 | Set | Right | Wrong | Blank | Filled empty fields | Same answer as bf16 |
 |---|---|---|---|---|---|
-| Held-back English (2,957 stated / 218 empty) | pending | pending | pending | pending | pending |
-| Held-back Chinese (948) | pending | pending | pending | - | pending |
-| Held-back Japanese (1,077 / 156) | pending | pending | pending | pending | pending |
-| Real-usage (1,765 / 390) | pending | pending | pending | pending | pending |
+| Held-back English (2,957 stated / 218 empty) | 2,905 | 19 | 33 | 10 / 218 | 98.7% |
+| Held-back Chinese (948) | 919 | 20 | 9 | - | 95.5% |
+| Held-back Japanese (1,077 / 156) | 1,026 | 49 | 2 | 4 / 156 | 97.6% |
+| Real-usage (1,765 / 390) | 1,589 | 128 | 48 | 21 / 390 | 93.9% |
 
 ### fdem-4b GGUF Q8_0
 
 [fdem-4b-GGUF](https://huggingface.co/davidleitw/fdem-4b-GGUF). Runtime: llama.cpp llama-server with the fdem generic backend. BF16 vision projector.
 
-<!-- pending: release run -->
 <!-- from: python benchmark/score.py benchmark/answers/variants/fdem-4b-gguf-q8_0.jsonl and python benchmark/score.py --data benchmark/data/real-usage.jsonl benchmark/answers/real-usage/variants/fdem-4b-gguf-q8_0.jsonl -->
 | Set | Right | Wrong | Blank | Filled empty fields | Same answer as bf16 |
 |---|---|---|---|---|---|
-| Held-back English (2,957 stated / 218 empty) | pending | pending | pending | pending | pending |
-| Held-back Chinese (948) | pending | pending | pending | - | pending |
-| Held-back Japanese (1,077 / 156) | pending | pending | pending | pending | pending |
-| Real-usage (1,765 / 390) | pending | pending | pending | pending | pending |
+| Held-back English (2,957 stated / 218 empty) | 2,886 | 36 | 35 | 7 / 218 | 98.7% |
+| Held-back Chinese (948) | 889 | 32 | 27 | - | 99.1% |
+| Held-back Japanese (1,077 / 156) | 1,048 | 23 | 6 | 8 / 156 | 99.8% |
+| Real-usage (1,765 / 390) | 1,575 | 124 | 66 | 20 / 390 | 98.7% |
 
 ### fdem-4b GGUF Q4_K_M
 
 [fdem-4b-GGUF](https://huggingface.co/davidleitw/fdem-4b-GGUF). Runtime: llama.cpp llama-server with the fdem generic backend. BF16 vision projector.
 
-<!-- pending: release run -->
 <!-- from: python benchmark/score.py benchmark/answers/variants/fdem-4b-gguf-q4_k_m.jsonl and python benchmark/score.py --data benchmark/data/real-usage.jsonl benchmark/answers/real-usage/variants/fdem-4b-gguf-q4_k_m.jsonl -->
 | Set | Right | Wrong | Blank | Filled empty fields | Same answer as bf16 |
 |---|---|---|---|---|---|
-| Held-back English (2,957 stated / 218 empty) | pending | pending | pending | pending | pending |
-| Held-back Chinese (948) | pending | pending | pending | - | pending |
-| Held-back Japanese (1,077 / 156) | pending | pending | pending | pending | pending |
-| Real-usage (1,765 / 390) | pending | pending | pending | pending | pending |
+| Held-back English (2,957 stated / 218 empty) | 2,899 | 33 | 25 | 10 / 218 | 97.9% |
+| Held-back Chinese (948) | 888 | 41 | 19 | - | 91.1% |
+| Held-back Japanese (1,077 / 156) | 1,039 | 33 | 5 | 16 / 156 | 97.1% |
+| Real-usage (1,765 / 390) | 1,558 | 148 | 59 | 23 / 390 | 93.3% |
 
 ### Ollama
 
-Ollama runs the Q4_K_M GGUF with the Modelfiles in `examples/ollama/`. It was smoke-tested, not benchmarked: on 50 fixed held-back rows its answers were compared with llama-server's answers from the same GGUF.
+Ollama runs the Q4_K_M GGUF with the Modelfiles in `examples/ollama/`. It was smoke-tested, not benchmarked: on 50 fixed held-back rows (the first 25 text rows and the first 25 page-image rows), the answers of Ollama 0.40.18 were compared with llama-server's answers from the same GGUF. A row counts as the same when every answer on it is identical.
 
-<!-- pending: release run -->
 | Model | Rows | Same answer as llama-server | Page images |
 |---|---|---|---|
-| fdem-9b Q4_K_M | 50 | pending | pending |
-| fdem-4b Q4_K_M | 50 | pending | pending |
+| fdem-9b Q4_K_M | 50 | 44 rows (88%) | all 25 answered |
+| fdem-4b Q4_K_M | 50 | 43 rows (86%) | all 25 answered |
 
 ### fdem-9b MLX 4-bit
 
@@ -263,17 +256,26 @@ Ollama runs the Q4_K_M GGUF with the Modelfiles in `examples/ollama/`. It was sm
 
 ## Speed
 
-Every speed number names its hardware and runtime. The bf16 and FP8 numbers come from one GPU session with vLLM 0.33.0 (prefix cache and MTP speculative decoding on, as in `examples/serve_vllm.sh`), on a fixed 200-row sample of the held-back half at 1, 8, 32 and 64 requests in flight. GGUF numbers come from llama-server on the same GPU, at 1 and 8 requests in flight on the first 50 rows of that sample. MLX numbers come from an Apple Silicon Mac.
+Every speed number names its hardware and runtime. The bf16, FP8 and GGUF numbers come from the release run on one RTX 5090 (32 GB). The client sent fdem's prompt straight to the server, so fdem's own checks of the answers are not included.
+
+- **bf16 and FP8**: vLLM 0.33.0 with MTP speculative decoding (3 tokens) and `--enable-prefix-caching` alone, the cache emptied before each level. A fixed sample of 200 rows from the core half, from all eight parts, each with its own field list, at 1, 8, 32 and 64 requests in flight. Every row was sent as text; the 121 rows that are page images in the benchmark were sent as their OCR text.
+- **GGUF**: llama-server (llama.cpp b11146, 8 slots of 16,384 tokens, all layers on the GPU) at 1 and 8 requests in flight, on the first 50 rows of that sample: business PDFs, receipts and forms, sent as their OCR text. These rows are not the whole sample, so compare GGUF numbers with each other, not with the vLLM rows.
+- **MLX**: an Apple Silicon Mac.
+
+Documents per second is the number of documents divided by the time from the first request to the last answer; the median is the time from sending a request to its answer. Peak memory is the most GPU memory in use that nvidia-smi showed during the run. vLLM takes up to 90% of the card when it starts (`--gpu-memory-utilization 0.90`) and fills it with cache, so its peak shows that setting, not what the model needs. A weights upload ran on the same machine during the bf16 runs and the fdem-9b FP8 run at 1 request in flight.
 
 <!-- pending: release run -->
-| Variant | Hardware | Runtime | Requests in flight | Documents per minute | Median seconds per document | Peak memory |
+<!-- from: the release run's speed stages on the RTX 5090, 2026-11-28 (speed summaries and nvidia-smi samples of that run; not in this repository) -->
+| Variant | Hardware | Runtime | Requests in flight | Documents per second | Median seconds per document | Peak memory |
 |---|---|---|---|---|---|---|
-| fdem-9b bf16 | pending | vLLM 0.33.0 | 1 / 8 / 32 / 64 | pending | pending | pending |
-| fdem-4b bf16 | pending | vLLM 0.33.0 | 1 / 8 / 32 / 64 | pending | pending | pending |
-| fdem-9b FP8 | pending | vLLM 0.33.0 | 1 / 8 / 32 / 64 | pending | pending | pending |
-| fdem-4b FP8 | pending | vLLM 0.33.0 | 1 / 8 / 32 / 64 | pending | pending | pending |
-| fdem-9b GGUF Q8_0 / Q4_K_M | pending | llama-server | 1 / 8 | pending | pending | pending |
-| fdem-4b GGUF Q8_0 / Q4_K_M | pending | llama-server | 1 / 8 | pending | pending | pending |
+| fdem-9b bf16 | RTX 5090 | vLLM 0.33.0 | 1 / 8 / 32 / 64 | 1.5 / 4.8 / 5.6 / 5.6 | 0.557 / 1.414 / 5.337 / 11.329 | 27.6 GiB (reserved) |
+| fdem-4b bf16 | RTX 5090 | vLLM 0.33.0 | 1 / 8 / 32 / 64 | 2.5 / 9.0 / 11.4 / 11.6 | 0.345 / 0.704 / 2.372 / 5.597 | 27.8 GiB (reserved) |
+| fdem-9b FP8 | RTX 5090 | vLLM 0.33.0 | 1 / 8 / 32 / 64 | 1.9 / 6.7 / 8.3 / 8.4 | 0.442 / 0.997 / 3.406 / 7.808 | 27.6 GiB (reserved) |
+| fdem-4b FP8 | RTX 5090 | vLLM 0.33.0 | 1 / 8 / 32 / 64 | 3.0 / 10.9 / 14.8 / 15.1 | 0.289 / 0.599 / 1.823 / 4.303 | 27.8 GiB (reserved) |
+| fdem-9b GGUF Q8_0 | RTX 5090 | llama-server | 1 / 8 | 1.0 / 2.2 | 0.812 / 3.399 | 14.1 GiB |
+| fdem-9b GGUF Q4_K_M | RTX 5090 | llama-server | 1 / 8 | 1.2 / 2.2 | 0.827 / 3.377 | 11.0 GiB |
+| fdem-4b GGUF Q8_0 | RTX 5090 | llama-server | 1 / 8 | 1.3 / 2.0 | 0.728 / 3.512 | 10.2 GiB |
+| fdem-4b GGUF Q4_K_M | RTX 5090 | llama-server | 1 / 8 | 1.4 / 2.0 | 0.655 / 3.744 | 8.5 GiB |
 | fdem-9b MLX 4-bit | pending | mlx-vlm 0.7.9 | 1 | pending | pending | pending |
 | fdem-4b MLX 4-bit / 8-bit | pending | mlx-vlm 0.7.9 | 1 | pending | pending | pending |
 
@@ -320,11 +322,11 @@ All 144 measurements (four ways of sending each batch, latency percentiles, cach
 
 ## Known limits
 
-- **More blanks than the base model.** The untrained Qwen3.5-9B gets more stated fields right on the English held-back documents (2,915 against 2,901) and on the real-usage set (1,636 against 1,608), and has fewer wrong answers on the real-usage set (105 against 116). fdem fills far fewer empty fields (21 against 67 of 390 on the real-usage set).
-- **Japanese with fdem-9b.** 48 of 1,077 receipt fields wrong; the untrained Qwen3.5-9B gets 51 wrong, fdem-4b 25.
+- **More blanks than the base model.** The untrained Qwen3.5-9B gets more stated fields right on the English held-back documents (2,915 against 2,900) and on the real-usage set (1,636 against 1,607), and has fewer wrong answers on the real-usage set (105 against 119). fdem fills far fewer empty fields (21 against 67 of 390 on the real-usage set).
+- **Japanese with fdem-9b.** 49 of 1,077 receipt fields wrong; the untrained Qwen3.5-9B gets 51 wrong, fdem-4b 23.
 - **Page images.** Most wrong answers on page images that we checked were reading slips: one character wrong or missing in a name or code.
 - **Long text values** are sometimes cut short, and fields that need counting are often left blank.
-- **Coverage of the sets.** The Chinese set is reading questions on passages, with no empty fields. The Japanese set is receipts given as text. Neither covers Chinese or Japanese page images.
+- **Coverage of the sets.** The Chinese set is reading questions on passages, with no empty fields. The Japanese set is receipts given as text. Neither has page images; Chinese page images appear only in the real-usage set (11 of its 25), and no set has Japanese page images.
 
 ## Reproduce
 

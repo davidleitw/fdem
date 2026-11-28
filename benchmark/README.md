@@ -8,7 +8,7 @@ Documents, each with a field list and expected ("gold") answers, plus every mode
 | Core half | `data/core.jsonl` | 489 | 305 rows | | none published |
 | Real-usage set | `data/real-usage.jsonl` | 198 (140 English, 58 Chinese) | 25 rows | 1,765 / 390 | 6, in `answers/real-usage/` |
 
-- **Held-back half**: the half the published scores are on. No model was trained on it.
+- **Held-back half**: the half the published scores are on. fdem was not trained on it.
 - **Core half**: used during development to compare versions. Use it for your own development.
 - **Real-usage set**: business, legal, government and web documents of the kinds people send to an extraction model: invoices, receipts, contracts, statements, court filings, notices, job posts, product pages, emails. Built after both fdem models were fixed.
 
@@ -40,7 +40,7 @@ It prints one table per language group (English, Chinese, Japanese; the real-usa
 
 ### Verdicts
 
-`verdicts.jsonl` holds 6,518 verdicts, one per line:
+`verdicts.jsonl` holds 6,756 verdicts, one per line:
 
 ```json
 {"set": "companies-house", "doc": "ch-Prod223_4346_01617396_20260331", "field": "cash_and_bank_current", "answer": 48932, "tier": "info_wrong"}
@@ -164,7 +164,7 @@ Each row has these keys:
 
 Held-back half (`answers/`):
 
-- `fdem-4b`, `fdem-9b`: this project.
+- `fdem-4b`, `fdem-9b`: this project. The fdem-4b and fdem-9b answers come from the released merged weights (vLLM 0.33.0, one RTX 5090) and equal the answers of the earlier evaluation run on 99.70% (fdem-4b) and 99.81% (fdem-9b) of the held-back field answers and on 98.53% and 99.50% of the real-usage ones.
 - `qwen3.5-4b`, `qwen3.5-9b`: the base models, asked with fdem-9b's prompt (`general-v7-en`).
 - `nuextract3`, `gemma-4-e4b`, `gemma-4-31b` (given the document text), `llm-jp-4.1-8b`, `granite-4.2-8b`, `lfm2-1.2b-extract`, `gliner2.5-multi`: other open models.
 - `clairic`: Cloudflare's hosted extraction API in its November 2026 preview, given the document text (OCR text on image rows).
@@ -179,7 +179,7 @@ Compressed variants of fdem (`answers/variants/`, `answers/real-usage/variants/`
 
 ## How the held-back half was used
 
-- No model was trained on these documents.
+- fdem was not trained on these documents.
 - The benchmark was cut from documents that had already been used as test sets during development, so earlier versions of the 9B were scored on many of them before the split.
 - Each English set was split at random into the core and held-back halves before any model answer was read. Forms were split by template, so no form appears in both halves.
 - The released models are continuations of earlier fdem models. Checkpoints were picked on development sets. The held-back half served as a pass/fail check on the picked candidates, against limits written down before each check, and was read several times this way. fdem's held-back scores may therefore be slightly optimistic; the real-usage set, answered once after both models were fixed, has no such effect.
