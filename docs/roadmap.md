@@ -16,7 +16,7 @@ What v0.1.0 includes, what it leaves out and why, and what is under consideratio
 | Whole-PDF extraction (every page, merged into one answer) | Merging needs rules for values found on several pages, conflicting values and tables that continue across pages, and a multi-page test set to check them. The benchmark has single pages only. Today: one request per page. |
 | AWQ and GPTQ quantization | Each format needs its own benchmark run before it can be published, and FP8, GGUF and MLX already cover vLLM, llama.cpp, Ollama, LM Studio and Macs. |
 | A PyPI package | The name `fdem` is taken on PyPI and a new name is not chosen. Install from the repository. |
-| A Hugging Face Space (live demo) | The Gradio app is ready in `demo/`; the Space goes up after the repositories are public. Locally, `cd demo && FDEM_DEMO_MOCK=1 python app.py` runs it with canned answers. |
+| A Hugging Face Space (live demo) | It goes up after the repositories are public. |
 | Docker image and notebook | Not built yet; the quick start and `examples/serve_vllm.sh` cover the same path. |
 
 ## Under consideration
