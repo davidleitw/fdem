@@ -9,7 +9,7 @@
 
 <!-- video: the launch video is being redone; add its link here -->
 
-![一個請求在 fdem 裡的流程：你送出文件和欄位清單，fdem 組出 prompt，fdem-4b 或 fdem-9b 回答每個欄位，fdem 檢查並轉換答案，最後你拿到指定型別的答案、每個 null 的原因、每個值在原文裡的位置，以及 confidence 分數](docs/images/flow-zh.svg)
+![文件加上 schema（invoice_number 是 text、total_due 是 number、due_date 是 date）交給 fdem-4b 或 fdem-9b。結果是 "INV-1042"、從 NT$3,480 轉成的 3480，以及文件沒寫、回傳 null 的 due_date](docs/images/flow-zh.svg)
 
 ## 擅長什麼
 

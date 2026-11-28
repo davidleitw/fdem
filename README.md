@@ -9,7 +9,7 @@ Models: [fdem-4b](https://huggingface.co/davidleitw/fdem-4b), [fdem-9b](https://
 
 <!-- video: the launch video is being redone; add its link here -->
 
-![How a request flows through fdem: you send a document and a field list, fdem builds the prompt, fdem-4b or fdem-9b answers each field, fdem checks and converts the answers, and you get typed answers, a reason for every null, where each value sits in the text, and confidence scores](docs/images/flow.svg)
+![A document and a schema (invoice_number as text, total_due as number, due_date as date) go into fdem-4b or fdem-9b. The result holds "INV-1042", 3480 read from NT$3,480, and null for due_date because the document does not state it](docs/images/flow.svg)
 
 ## What it does well
 
