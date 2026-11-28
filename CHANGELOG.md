@@ -32,7 +32,7 @@ First public release.
 ### Benchmark
 
 - Held-back half: 933 documents (English, Traditional Chinese DRCD, Japanese JaWildText), 313 as page images, answers of 15 models.
-- Real-usage set: 198 business, legal, government and web documents in English and Chinese, 25 as page images, answers of 6 models, 32 gold fixes with a blind review of the changed cells.
+- Real-usage set: 198 business, legal, government and web documents in English and Chinese, 25 as page images, answers of 6 models, 39 gold fixes with a blind review of the changed cells.
 - The scorer reads `skipped_fields` (fields a model was not asked) and counts a fill of an empty field as kept empty when its verdict is `gold_questionable`.
 - Page images (622) ship as `fdem-benchmark-images.zip` on the GitHub release, with checksums in `benchmark/images.sha256`.
 

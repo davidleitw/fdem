@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|
 | 保留的那一半 | `data/held-back.jsonl` | 933（英文 343、中文 270、日文 320） | 313 列 | 英文 2,957 / 218；中文 948 / 0；日文 1,077 / 156 | 15 個，在 `answers/` |
 | 開發用的那一半 | `data/core.jsonl` | 489 | 305 列 | | 沒有公布 |
-| 真實使用情境集 | `data/real-usage.jsonl` | 198（英文 140、中文 58） | 25 列 | 1,765 / 390 | 6 個，在 `answers/real-usage/` |
+| 真實使用情境集 | `data/real-usage.jsonl` | 198（英文 140、中文 58） | 25 列 | 1,757 / 389 | 6 個，在 `answers/real-usage/` |
 
 - **保留的那一半**：公布的成績都考這一半。fdem 沒有拿它訓練過。
 - **開發用的那一半**：開發期間拿來比較各版本。你自己開發時請用這一半。
@@ -64,7 +64,11 @@ python benchmark/score.py --data benchmark/data/core.jsonl my-core-answers.jsonl
 
 ### <a id="gold-fixes"></a>標準答案修正
 
-這份考卷在 2026-11-27 定稿。之後再檢查標準答案，找出 32 處要改：8 個標準答案的值更正，24 個欄位因為兩種答案一樣說得通而不再計分；不計分的欄位還留在 `fields` 裡，但不在 `gold` 裡（例如一張收據同時印了店名和地址，而欄位要的是「店名或地點」）。資料檔已經包含這些修改。每一筆修改、原因和背後的文件文字在 [data/real-usage-changes.zh-TW.md](data/real-usage-changes.zh-TW.md)。跟修正後的標準答案不同的答案都重新盲審過，那些判定在 `verdicts.jsonl`。
+這份考卷在 2026-11-27 定稿。標準答案由 Claude 模型撰寫、檢查和裁決。之後兩次檢查找出 39 處要改：6 個標準答案的值更正，33 個欄位因為兩種答案一樣說得通而不再計分。不計分的欄位還留在 `fields` 裡，但不在 `gold` 裡（例如一張收據同時印了店名和地址，而欄位要的是「店名或地點」）。
+
+第二次檢查換了另一家的模型：OpenAI Codex（gpt-6.2-sol）在每個領域和語言裡隨機抽出 45 份文件，對照文件逐一檢查這些文件全部 513 個計分欄位，標出 18 個。逐一確認後，10 個標準答案維持不變；另外 8 個欄位因為兩種答案一樣說得通而不再計分，抽樣以外另有 1 個同類型的欄位也一併移出。
+
+資料檔已經包含所有修改。每一筆修改、原因和背後的文件文字在 [data/real-usage-changes.zh-TW.md](data/real-usage-changes.zh-TW.md)。跟修正後的標準答案不同的答案都重新盲審過，那些判定在 `verdicts.jsonl`。
 
 ### <a id="licences"></a>授權
 
@@ -138,7 +142,7 @@ python benchmark/run.py fdem-4b fdem-4b-gguf-q4_k_m.jsonl --server-kind chat --c
 | `data/held-back.jsonl` | 保留的 933 份文件。 |
 | `data/core.jsonl` | 開發用的 489 份文件。 |
 | `data/real-usage.jsonl` | 真實使用情境集的 198 份文件。 |
-| `data/real-usage-changes.md` | 真實使用情境集的 32 個標準答案修正。 |
+| `data/real-usage-changes.md` | 真實使用情境集的 39 個標準答案修正。 |
 | `answers/<model>.jsonl` | 保留的每份文件一行：`{"id", "answers"}`。 |
 | `answers/real-usage/<model>.jsonl` | 真實使用情境集的答案，格式相同；有欄位沒問那個模型時附 `skipped_fields`。 |
 | `answers/variants/<model>-<variant>.jsonl`, `answers/real-usage/variants/<model>-<variant>.jsonl` | 壓縮版本的答案，`<variant>` 是 `fp8`、`gguf-q8_0`、`gguf-q4_k_m`、`mlx-4bit`、`mlx-8bit` 其中之一。`score.py` 預設不讀這個資料夾，要自己傳入檔案。 |

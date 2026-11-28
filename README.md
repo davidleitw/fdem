@@ -14,8 +14,8 @@ Models: [fdem-4b](https://huggingface.co/davidleitw/fdem-4b), [fdem-9b](https://
 
 The numbers come from two benchmark sets (test documents with expected answers, described below). The held-back half is 933 documents kept out of training, 343 of them English. The real-usage set is 198 business, legal, government and web documents. "Open models" means models of 9B parameters or less with downloadable weights that we ran on the same documents.
 
-- **It leaves a field empty when the document does not state it.** Fields the document leaves empty that a model filled anyway: on the English held-back documents, 8 (fdem-9b) and 7 (fdem-4b) of 218, against 19 to 119 for the open models. On the real-usage set, 21 of 390 for both, against 67 to 92. On Japanese held-back receipts, 6 (fdem-9b) and 8 (fdem-4b) of 156, against 38 to 107 (LFM2 1.2B Extract fills 5, but leaves 1,061 of the 1,077 stated fields blank).
-- **Fewest wrong or invented values among the open models on English and real-usage documents.** Wrong answers plus filled empty fields, per 100 fields: on the English held-back documents fdem-9b 0.85 and fdem-4b 1.17, then NuExtract3 at 1.54 and Qwen3.5-9B, the base model fdem-9b was trained from, at 1.67. On the real-usage set fdem-9b 6.50 and fdem-4b 6.82, then Qwen3.5-9B at 7.98.
+- **It leaves a field empty when the document does not state it.** Fields the document leaves empty that a model filled anyway: on the English held-back documents, 8 (fdem-9b) and 7 (fdem-4b) of 218, against 19 to 119 for the open models. On the real-usage set, 21 of 389 for both, against 67 to 92. On Japanese held-back receipts, 6 (fdem-9b) and 8 (fdem-4b) of 156, against 38 to 107 (LFM2 1.2B Extract fills 5, but leaves 1,061 of the 1,077 stated fields blank).
+- **Fewest wrong or invented values among the open models on English and real-usage documents.** Wrong answers plus filled empty fields, per 100 fields: on the English held-back documents fdem-9b 0.85 and fdem-4b 1.17, then NuExtract3 at 1.54 and Qwen3.5-9B, the base model fdem-9b was trained from, at 1.67. On the real-usage set fdem-9b 6.29 and fdem-4b 6.62, then Qwen3.5-9B at 7.78.
 - **Fast when many documents share one field list.** Their prompts start the same way, so fdem sends that start once and the vLLM server (the program that runs the model) reuses it for every document. This reuse is the prompt cache. On 30 receipts as text, one RTX 5090, the vLLM server alone without and with the prompt cache: fdem-4b 21.7 → 32.3 documents per second, fdem-9b 6.7 → 12.3. NuExtract3 under the same setup goes from 27.2 to 31.5, so fdem-4b ends up as fast even though its prompt is 1.5 times as long.
 - **Answers you can check.** The API returns the position in the text of each value it finds, a reason for each null, and a confidence score. A value that does not appear in the document text is removed and listed under `dropped`.
 
@@ -258,17 +258,17 @@ Every model below answered the same benchmark documents. Answers that did not ma
 | gpt-6-luna | 2,876 | 42 | 39 | 12 / 218 | 275 / 343 | 1.70 |
 | gemma-4-31b (given text) | 2,825 | 64 | 68 | 8 / 218 | 266 / 343 | 2.27 |
 
-**Real-usage set** (198 documents; 1,765 stated fields, 390 empty):
+**Real-usage set** (198 documents; 1,757 stated fields, 389 empty):
 
 <!-- from: .venv/bin/python benchmark/score.py --data benchmark/data/real-usage.jsonl (rows regrouped; last column derived) -->
 | Model | Right | Wrong | Blank | Filled empty fields | Documents fully right | Wrong + filled per 100 |
 |---|---|---|---|---|---|---|
-| **fdem-9b** | 1,607 | 119 | 39 | 21 / 390 | 100 / 198 | **6.50** |
-| **fdem-4b** | 1,573 | 126 | 66 | 21 / 390 | 84 / 198 | **6.82** |
-| qwen3.5-9b (base model) | 1,636 | 105 | 24 | 67 / 390 | 93 / 198 | 7.98 |
-| nuextract3 | 1,583 | 160 | 22 | 77 / 390 | 68 / 198 | 11.00 |
-| qwen3.5-4b (base model) | 1,577 | 152 | 36 | 92 / 390 | 66 / 198 | 11.32 |
-| clairic-flash (142 of 198 documents) | 882 | 79 | 47 | 25 / 203 | 60 / 142 | 8.59 |
+| **fdem-9b** | 1,604 | 114 | 39 | 21 / 389 | 102 / 198 | **6.29** |
+| **fdem-4b** | 1,570 | 121 | 66 | 21 / 389 | 87 / 198 | **6.62** |
+| qwen3.5-9b (base model) | 1,633 | 100 | 24 | 67 / 389 | 96 / 198 | 7.78 |
+| nuextract3 | 1,580 | 155 | 22 | 77 / 389 | 70 / 198 | 10.81 |
+| qwen3.5-4b (base model) | 1,576 | 147 | 34 | 92 / 389 | 68 / 198 | 11.14 |
+| clairic-flash (142 of 198 documents) | 881 | 79 | 47 | 25 / 203 | 60 / 142 | 8.60 |
 
 clairic-flash, Cloudflare's hosted extraction model, has answered 142 of the 198 documents so far, and its row counts only those. Its field schema cannot express some fields (currency, document type, item tables and others), so on 133 documents it was not asked them, and they are left out of its row. Its row is not directly comparable to the others.
 
@@ -284,7 +284,7 @@ python benchmark/score.py --data benchmark/data/real-usage.jsonl # real-usage se
 ```
 
 - **Held-back half**: 933 documents (343 English; 270 Traditional Chinese DRCD reading passages; 320 Japanese JaWildText receipts), 313 of them as page images, 15 models.
-- **Real-usage set**: 198 documents (140 English, 58 Chinese) of business, legal, government and web text, 25 of them as page images, 6 models. After the set was finalized, 32 expected answers were corrected, and the affected answers were judged blind again.
+- **Real-usage set**: 198 documents (140 English, 58 Chinese) of business, legal, government and web text, 25 of them as page images, 6 models. After the set was finalized, 6 expected answers were corrected and 33 fields with two equally defensible answers were left out of scoring; answers on the corrected fields were judged blind again.
 
 fdem was not trained on these documents. The page images ship as a zip on the GitHub release, not in git. Sources, licences and scoring rules: [benchmark/README.md](benchmark/README.md).
 

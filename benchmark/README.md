@@ -8,7 +8,7 @@ Documents, each with a field list and expected ("gold") answers, plus every mode
 |---|---|---|---|---|---|
 | Held-back half | `data/held-back.jsonl` | 933 (343 English, 270 Chinese, 320 Japanese) | 313 rows | English 2,957 / 218; Chinese 948 / 0; Japanese 1,077 / 156 | 15, in `answers/` |
 | Core half | `data/core.jsonl` | 489 | 305 rows | | none published |
-| Real-usage set | `data/real-usage.jsonl` | 198 (140 English, 58 Chinese) | 25 rows | 1,765 / 390 | 6, in `answers/real-usage/` |
+| Real-usage set | `data/real-usage.jsonl` | 198 (140 English, 58 Chinese) | 25 rows | 1,757 / 389 | 6, in `answers/real-usage/` |
 
 - **Held-back half**: the half the published scores are on. fdem was not trained on it.
 - **Core half**: used during development to compare versions. Use it for your own development.
@@ -64,7 +64,11 @@ Each row's `tags` give its language (`lang:`), area (`area:`), scenario (`scenar
 
 ### Gold fixes
 
-The set was frozen on 2026-11-27. A later check of the expected answers found 32 to change: 8 gold values corrected and 24 fields dropped from scoring because two answers are equally defensible; a dropped field stays in `fields` but not in `gold` (for example, a receipt that prints both a store name and an address for a "store name or location" field). The data file already includes them. Each change, its reason and the document text behind it are in [data/real-usage-changes.md](data/real-usage-changes.md). Answers that differ from a corrected gold were judged blind again; those verdicts are in `verdicts.jsonl`.
+The set was frozen on 2026-11-27. Its expected answers were written, checked and adjudicated by Claude models. Two later checks found 39 to change: 6 gold values corrected and 33 fields dropped from scoring because two answers are equally defensible. A dropped field stays in `fields` but not in `gold` (for example, a receipt that prints both a store name and an address for a "store name or location" field).
+
+The second check came from another model family: OpenAI Codex (gpt-6.2-sol) checked all 513 scored fields of 45 documents, drawn at random within each area and language, against the documents. It flagged 18. On review, 10 golds stand; the other 8 fields were dropped because two answers are equally defensible, and one field of the same kind outside the sample was dropped with them.
+
+The data file already includes all changes. Each change, its reason and the document text behind it are in [data/real-usage-changes.md](data/real-usage-changes.md). Answers that differ from a corrected gold were judged blind again; those verdicts are in `verdicts.jsonl`.
 
 ### Licences
 
@@ -138,7 +142,7 @@ The comparison models' runners in [baselines/](baselines/README.md) show how to 
 | `data/held-back.jsonl` | The 933 held-back documents. |
 | `data/core.jsonl` | The 489 core documents. |
 | `data/real-usage.jsonl` | The 198 real-usage documents. |
-| `data/real-usage-changes.md` | The 32 gold fixes to the real-usage set. |
+| `data/real-usage-changes.md` | The 39 gold fixes to the real-usage set. |
 | `answers/<model>.jsonl` | One line per held-back document: `{"id", "answers"}`. |
 | `answers/real-usage/<model>.jsonl` | The same for the real-usage set, with `skipped_fields` where a model was not asked a field. |
 | `answers/variants/<model>-<variant>.jsonl`, `answers/real-usage/variants/<model>-<variant>.jsonl` | Answers of the compressed variants, `<variant>` one of `fp8`, `gguf-q8_0`, `gguf-q4_k_m`, `mlx-4bit`, `mlx-8bit`. `score.py` does not read this folder by default; pass the files. |

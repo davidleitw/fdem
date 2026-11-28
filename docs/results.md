@@ -94,24 +94,24 @@ How models were given each row: fdem, the Qwen3.5 base models, NuExtract3, Gemma
 
 ## Real-usage set
 
-198 documents: 140 English, 53 Traditional Chinese and 5 Simplified Chinese; 73 business, 68 legal and government, 57 web text (job posts, product pages, emails and the like). 63 are public documents as published, 75 are public templates filled with fictional values, and 60 were written for the benchmark. 25 are given as a page image, the rest as text. 1,765 stated fields, 390 empty. Each document's source and licence: [benchmark/licenses/real-usage.md](../benchmark/licenses/real-usage.md).
+198 documents: 140 English, 53 Traditional Chinese and 5 Simplified Chinese; 73 business, 68 legal and government, 57 web text (job posts, product pages, emails and the like). 63 are public documents as published, 75 are public templates filled with fictional values, and 60 were written for the benchmark. 25 are given as a page image, the rest as text. 1,757 stated fields, 389 empty. Each document's source and licence: [benchmark/licenses/real-usage.md](../benchmark/licenses/real-usage.md).
 
 How models were run: fdem-4b with its own prompt (`general-v8-en`), fdem-9b and both base models with fdem-9b's prompt (`general-v7-en`), NuExtract3 with its maker's template, all on vLLM 0.33.0 with the page image alone on image rows. clairic-flash is Cloudflare's hosted `@cf/cloudflare/clairic-flash`, given the same input (the page image on image rows).
 
 <!-- from: .venv/bin/python benchmark/score.py --data benchmark/data/real-usage.jsonl (rows regrouped; last column derived) -->
 | Model | Right | Wrong | Blank | Unreviewed | Filled / empty fields | Documents fully right | Wrong + filled per 100 |
 |---|---|---|---|---|---|---|---|
-| **fdem-9b** | 1,607 | 119 | 39 | 0 | 21 / 390 | 100 / 198 | 6.50 |
-| **fdem-4b** | 1,573 | 126 | 66 | 0 | 21 / 390 | 84 / 198 | 6.82 |
-| qwen3.5-9b (base model) | 1,636 | 105 | 24 | 0 | 67 / 390 | 93 / 198 | 7.98 |
-| qwen3.5-4b (base model) | 1,577 | 152 | 36 | 0 | 92 / 390 | 66 / 198 | 11.32 |
-| nuextract3 | 1,583 | 160 | 22 | 0 | 77 / 390 | 68 / 198 | 11.00 |
+| **fdem-9b** | 1,604 | 114 | 39 | 0 | 21 / 389 | 102 / 198 | 6.29 |
+| **fdem-4b** | 1,570 | 121 | 66 | 0 | 21 / 389 | 87 / 198 | 6.62 |
+| qwen3.5-9b (base model) | 1,633 | 100 | 24 | 0 | 67 / 389 | 96 / 198 | 7.78 |
+| qwen3.5-4b (base model) | 1,576 | 147 | 34 | 0 | 92 / 389 | 68 / 198 | 11.14 |
+| nuextract3 | 1,580 | 155 | 22 | 0 | 77 / 389 | 70 / 198 | 10.81 |
 | *Hosted, partial* | | | | | | | |
-| clairic-flash | 882 | 79 | 47 | 0 | 25 / 203 | 60 / 142 | 8.59 |
+| clairic-flash | 881 | 79 | 47 | 0 | 25 / 203 | 60 / 142 | 8.60 |
 
 clairic-flash has answered 142 of the 198 documents so far, and its row counts only those. On 133 of them it was not asked one or more fields (318 fields in all: currency, document type, item tables and others) because its field schema cannot express them; those fields are listed in the answer line's `skipped_fields` and left out of its row. Its row is therefore not directly comparable to the others.
 
-32 expected answers were corrected after the set was frozen on 2026-11-27: 8 changed values and 24 fields dropped from scoring because two answers were equally defensible. Answers that differ from a corrected value were judged blind again. Every change, with its reason and the document text behind it: [benchmark/data/real-usage-changes.md](../benchmark/data/real-usage-changes.md).
+39 expected answers were changed after the set was frozen on 2026-11-27: 6 corrected values and 33 fields dropped from scoring because two answers were equally defensible. Answers that differ from a corrected value were judged blind again. Every change, with its reason and the document text behind it: [benchmark/data/real-usage-changes.md](../benchmark/data/real-usage-changes.md).
 
 Both fdem models were fixed before this set was answered, and no checkpoint was picked on it.
 
@@ -126,7 +126,7 @@ Both fdem models were fixed before this set was answered, and no checkpoint was 
 | English held-back: right / wrong / blank, filled empty | 2,900 / 19 / 38, 8 of 218 | 2,899 / 30 / 28, 7 of 218 |
 | Chinese DRCD: right / wrong / blank | 915 / 23 / 10 | 890 / 31 / 27 |
 | Japanese receipts: right / wrong / blank, filled empty | 1,026 / 49 / 2, 6 of 156 | 1,048 / 23 / 6, 8 of 156 |
-| Real-usage: right / wrong / blank, filled empty | 1,607 / 119 / 39, 21 of 390 | 1,573 / 126 / 66, 21 of 390 |
+| Real-usage: right / wrong / blank, filled empty | 1,604 / 114 / 39, 21 of 389 | 1,570 / 121 / 66, 21 of 389 |
 
 The type contract: `general-v8-en` asks the model to write every value in its type's standard form (ISO dates, plain numbers). In the benchmark an fdem-4b value that breaks it, such as a date copied as written, counts as blank. The API converts such values in code instead, as it does for fdem-9b.
 
@@ -146,7 +146,7 @@ Each variant was converted from the bf16 release weights and scored on both sets
 | Held-back English (2,957 stated / 218 empty) | 2,902 | 18 | 37 | 8 / 218 | 99.8% |
 | Held-back Chinese (948) | 916 | 22 | 10 | - | 98.3% |
 | Held-back Japanese (1,077 / 156) | 1,027 | 48 | 2 | 5 / 156 | 99.3% |
-| Real-usage (1,765 / 390) | 1,599 | 117 | 49 | 21 / 390 | 97.6% |
+| Real-usage (1,757 / 389) | 1,596 | 112 | 49 | 21 / 389 | 97.6% |
 
 ### fdem-4b FP8
 
@@ -158,7 +158,7 @@ Each variant was converted from the bf16 release weights and scored on both sets
 | Held-back English (2,957 stated / 218 empty) | 2,896 | 32 | 29 | 7 / 218 | 99.4% |
 | Held-back Chinese (948) | 891 | 38 | 19 | - | 97.2% |
 | Held-back Japanese (1,077 / 156) | 1,048 | 25 | 4 | 10 / 156 | 98.6% |
-| Real-usage (1,765 / 390) | 1,575 | 128 | 62 | 23 / 390 | 96.8% |
+| Real-usage (1,757 / 389) | 1,572 | 123 | 62 | 23 / 389 | 96.8% |
 
 ### fdem-9b GGUF Q8_0
 
@@ -170,7 +170,7 @@ Each variant was converted from the bf16 release weights and scored on both sets
 | Held-back English (2,957 stated / 218 empty) | 2,909 | 17 | 31 | 8 / 218 | 99.3% |
 | Held-back Chinese (948) | 917 | 21 | 10 | - | 98.7% |
 | Held-back Japanese (1,077 / 156) | 1,027 | 48 | 2 | 6 / 156 | 99.8% |
-| Real-usage (1,765 / 390) | 1,604 | 116 | 45 | 20 / 390 | 98.5% |
+| Real-usage (1,757 / 389) | 1,601 | 111 | 45 | 20 / 389 | 98.5% |
 
 ### fdem-9b GGUF Q4_K_M
 
@@ -182,7 +182,7 @@ Each variant was converted from the bf16 release weights and scored on both sets
 | Held-back English (2,957 stated / 218 empty) | 2,905 | 19 | 33 | 10 / 218 | 98.7% |
 | Held-back Chinese (948) | 919 | 20 | 9 | - | 95.5% |
 | Held-back Japanese (1,077 / 156) | 1,026 | 49 | 2 | 4 / 156 | 97.6% |
-| Real-usage (1,765 / 390) | 1,589 | 128 | 48 | 21 / 390 | 93.9% |
+| Real-usage (1,757 / 389) | 1,586 | 125 | 46 | 21 / 389 | 93.9% |
 
 ### fdem-4b GGUF Q8_0
 
@@ -194,7 +194,7 @@ Each variant was converted from the bf16 release weights and scored on both sets
 | Held-back English (2,957 stated / 218 empty) | 2,886 | 36 | 35 | 7 / 218 | 98.7% |
 | Held-back Chinese (948) | 889 | 32 | 27 | - | 99.1% |
 | Held-back Japanese (1,077 / 156) | 1,048 | 23 | 6 | 8 / 156 | 99.8% |
-| Real-usage (1,765 / 390) | 1,575 | 124 | 66 | 20 / 390 | 98.7% |
+| Real-usage (1,757 / 389) | 1,572 | 119 | 66 | 20 / 389 | 98.7% |
 
 ### fdem-4b GGUF Q4_K_M
 
@@ -206,7 +206,7 @@ Each variant was converted from the bf16 release weights and scored on both sets
 | Held-back English (2,957 stated / 218 empty) | 2,899 | 33 | 25 | 10 / 218 | 97.9% |
 | Held-back Chinese (948) | 888 | 41 | 19 | - | 91.1% |
 | Held-back Japanese (1,077 / 156) | 1,039 | 33 | 5 | 16 / 156 | 97.1% |
-| Real-usage (1,765 / 390) | 1,558 | 148 | 59 | 23 / 390 | 93.3% |
+| Real-usage (1,757 / 389) | 1,555 | 143 | 59 | 23 / 389 | 93.3% |
 
 ### Ollama
 
@@ -228,7 +228,7 @@ Ollama runs the Q4_K_M GGUF with the Modelfiles in `examples/ollama/`. It was sm
 | Held-back English (2,957 stated / 218 empty) | pending | pending | pending | pending | pending |
 | Held-back Chinese (948) | pending | pending | pending | - | pending |
 | Held-back Japanese (1,077 / 156) | pending | pending | pending | pending | pending |
-| Real-usage (1,765 / 390) | pending | pending | pending | pending | pending |
+| Real-usage (1,757 / 389) | pending | pending | pending | pending | pending |
 
 ### fdem-4b MLX 4-bit
 
@@ -241,7 +241,7 @@ Ollama runs the Q4_K_M GGUF with the Modelfiles in `examples/ollama/`. It was sm
 | Held-back English (2,957 stated / 218 empty) | pending | pending | pending | pending | pending |
 | Held-back Chinese (948) | pending | pending | pending | - | pending |
 | Held-back Japanese (1,077 / 156) | pending | pending | pending | pending | pending |
-| Real-usage (1,765 / 390) | pending | pending | pending | pending | pending |
+| Real-usage (1,757 / 389) | pending | pending | pending | pending | pending |
 
 ### fdem-4b MLX 8-bit
 
@@ -254,7 +254,7 @@ Ollama runs the Q4_K_M GGUF with the Modelfiles in `examples/ollama/`. It was sm
 | Held-back English (2,957 stated / 218 empty) | pending | pending | pending | pending | pending |
 | Held-back Chinese (948) | pending | pending | pending | - | pending |
 | Held-back Japanese (1,077 / 156) | pending | pending | pending | pending | pending |
-| Real-usage (1,765 / 390) | pending | pending | pending | pending | pending |
+| Real-usage (1,757 / 389) | pending | pending | pending | pending | pending |
 
 ## Speed
 
