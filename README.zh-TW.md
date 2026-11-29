@@ -21,7 +21,7 @@ https://github.com/user-attachments/assets/d6be7e05-9360-409c-9429-086727cc5445
 
 ## 快速開始
 
-這一節帶你裝好 fdem、啟動模型，再讀一張發票。需要 Python 3.12 以上。PyPI 上的套件名稱會是 `fdem-extract`（程式裡一樣是 `import fdem`）；上架之前先從 repo 安裝：
+這一節帶你裝好 fdem、啟動模型，再讀一張發票。需要 Python 3.12 以上。套件已上架 PyPI，名稱是 `fdem-extract`（`pip install fdem-extract`，程式裡一樣是 `import fdem`）。下面的步驟還會用到 repo 裡啟動服務的腳本，所以先 clone 再從 repo 安裝：
 
 ```bash
 git clone https://github.com/davidleitw/fdem && cd fdem
