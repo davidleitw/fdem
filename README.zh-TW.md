@@ -6,7 +6,7 @@
 
 模型：[fdem-4b](https://huggingface.co/davidleitw/fdem-4b)、[fdem-9b](https://huggingface.co/davidleitw/fdem-9b)。Benchmark：[fdem-benchmark](https://huggingface.co/datasets/davidleitw/fdem-benchmark)。
 
-<a href="https://youtu.be/q3sTG01xD-w"><img src="docs/images/video-cover.jpg" width="560" alt="在 YouTube 觀看 41 秒的英文介紹影片。一份報價單沒寫交貨日，四個模型填了租期的日期，fdem-9b 回傳 null。接著是 benchmark 上文件沒寫卻填了值的次數、全部答對的文件數，以及單張 GPU 的速度。"></a>
+https://github.com/user-attachments/assets/d6be7e05-9360-409c-9429-086727cc5445
 
 ![文件加上 schema（invoice_number 是 text、total_due 是 number、due_date 是 date）交給 fdem-4b 或 fdem-9b。結果是 "INV-1042"、從 NT$3,480 轉成的 3480，以及文件沒寫、回傳 null 的 due_date](docs/images/flow-zh.svg)
 

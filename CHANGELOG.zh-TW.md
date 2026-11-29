@@ -2,8 +2,7 @@
 
 # <a id="changelog"></a>更新紀錄
 
-## <a id="010-unreleased"></a>0.1.0（尚未發布）
-<!-- pending: release date -->
+## <a id="010-2026-11-29"></a>0.1.0（2026-11-29）
 
 第一個公開版本。
 

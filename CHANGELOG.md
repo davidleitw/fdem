@@ -2,8 +2,7 @@
 
 # Changelog
 
-## 0.1.0 (unreleased)
-<!-- pending: release date -->
+## 0.1.0 (2026-11-29)
 
 First public release.
 

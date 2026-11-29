@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+if not (ROOT / "site").is_dir():
+    pytest.skip("the website is not in the package source", allow_module_level=True)
 PAGES = [
     ("site/index.html", "README.md"),
     ("site/zh-TW/index.html", "README.zh-TW.md"),
@@ -17,8 +19,6 @@ PAGES = [
     ("site/assets/src/card-en.html", "README.md"),
     ("site/assets/src/card-zh.html", "README.zh-TW.md"),
 ]
-# site/assets/src/video-cover-dark.html is left out: it repeats docs/images/video-cover.jpg,
-# whose totals are sums of docs/results.md rows (the sums are written in that file).
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 

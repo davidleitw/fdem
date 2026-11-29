@@ -66,10 +66,8 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
 
 <section class="media" aria-label="影片和請求流程">
   <figure>
-    <a class="video" href="https://youtu.be/q3sTG01xD-w">
-      <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/video-cover-dark.webp" width="1280" height="720"><img src="../images/video-cover.jpg" width="1280" height="720" alt="在 YouTube 觀看 41 秒的英文介紹影片。一份報價單沒寫交貨日，四個模型填了租期的日期，fdem-9b 回傳 null。接著是 benchmark 上文件沒寫卻填了值的次數、全部答對的文件數，以及單張 GPU 的速度。"></picture>
-    </a>
-    <figcaption>41 秒的英文介紹影片，在 YouTube 上。圖中算的是文件沒寫卻填了的欄位，每個模型考同一批文件、同樣的欄位，含英文、中文和日文。</figcaption>
+    <video class="video" controls preload="none" playsinline poster="../assets/fdem-intro-poster.jpg" width="1280" height="720" aria-label="英文介紹影片：一張發票和四個欄位交給 fdem，回傳三個值，發票沒寫的到期日回傳 null 並附上原因。接著是 benchmark 的結果、批次速度，以及怎麼安裝和執行。"><source src="../assets/fdem-intro.mp4" type="video/mp4"></video>
+    <figcaption>英文介紹影片：一張發票和四個欄位交給 fdem，回傳三個值，發票沒寫的到期日回傳 null 並附上原因。接著是 benchmark 的結果、批次速度，以及怎麼安裝和執行。</figcaption>
   </figure>
   <figure>
     <picture><source media="(max-width: 40rem)" srcset="../assets/flow-phone-zh.svg" width="360" height="284"><img src="../images/flow-zh.svg" width="720" height="496" alt="文件加上 schema（invoice_number 是 text、total_due 是 number、due_date 是 date）交給 fdem-4b 或 fdem-9b。結果是 &quot;INV-1042&quot;、從 NT$3,480 轉成的 3480，以及文件沒寫、回傳 null 的 due_date"></picture>

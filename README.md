@@ -6,7 +6,7 @@
 
 Models: [fdem-4b](https://huggingface.co/davidleitw/fdem-4b), [fdem-9b](https://huggingface.co/davidleitw/fdem-9b). Benchmark: [fdem-benchmark](https://huggingface.co/datasets/davidleitw/fdem-benchmark).
 
-<a href="https://youtu.be/q3sTG01xD-w"><img src="docs/images/video-cover.jpg" width="560" alt="Watch the 41-second introduction on YouTube. A quote never gives a delivery date: four models fill in a rental date and fdem-9b returns null. Then the counts of made-up values and fully right documents on the benchmark, and the speed on one GPU."></a>
+https://github.com/user-attachments/assets/d6be7e05-9360-409c-9429-086727cc5445
 
 ![A document and a schema (invoice_number as text, total_due as number, due_date as date) go into fdem-4b or fdem-9b. The result holds "INV-1042", 3480 read from NT$3,480, and null for due_date because the document does not state it](docs/images/flow.svg)
 
