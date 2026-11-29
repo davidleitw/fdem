@@ -21,7 +21,7 @@
 
 ## 快速開始
 
-這一節帶你裝好 fdem、啟動模型，再讀一張發票。需要 Python 3.12 以上。PyPI 上的名稱還沒決定，所以先從 repo 安裝：
+這一節帶你裝好 fdem、啟動模型，再讀一張發票。需要 Python 3.12 以上。PyPI 上的套件名稱會是 `fdem-extract`（程式裡一樣是 `import fdem`）；上架之前先從 repo 安裝：
 
 ```bash
 git clone https://github.com/davidleitw/fdem && cd fdem

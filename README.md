@@ -21,7 +21,7 @@ The numbers come from two benchmark sets (test documents with expected answers, 
 
 ## Quick start
 
-These steps install fdem, start a model and read an invoice. You need Python 3.12 or later. The PyPI name is not chosen yet, so install from the repository:
+These steps install fdem, start a model and read an invoice. You need Python 3.12 or later. The package goes on PyPI as `fdem-extract` (you still `import fdem`); until it is published, install from the repository:
 
 ```bash
 git clone https://github.com/davidleitw/fdem && cd fdem
