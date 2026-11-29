@@ -106,10 +106,10 @@ fdem-4b 和 fdem-9b 的答案來自發布的合併後 weights（vLLM 0.33.0、�
 | qwen3.5-9b（base model） | 1,633 | 100 | 24 | 0 | 67 / 389 | 96 / 198 | 7.78 |
 | qwen3.5-4b（base model） | 1,576 | 147 | 34 | 0 | 92 / 389 | 68 / 198 | 11.14 |
 | nuextract3 | 1,580 | 155 | 22 | 0 | 77 / 389 | 70 / 198 | 10.81 |
-| *線上服務，只答了一部分* | | | | | | | |
-| clairic-flash | 881 | 79 | 47 | 0 | 25 / 203 | 60 / 142 | 8.60 |
+| *線上服務* | | | | | | | |
+| clairic-flash | 1,198 | 134 | 76 | 0 | 49 / 309 | 72 / 198 | 10.66 |
 
-clairic-flash 目前只答了 198 份裡的 142 份，它那一列只算這些文件。其中 133 份有一個以上的欄位沒問它（一共 318 個欄位：幣別、文件類型、品項表格等），因為它的欄位格式表達不了這些欄位；這些欄位列在答案那一行的 `skipped_fields` 裡，不計入它那一列。所以它那一列不能直接跟其他列比。
+198 份文件中有 187 份，有一個以上的欄位沒問 clairic-flash（一共 445 個欄位：幣別、文件類型、品項表格等，其中 429 個在其他列有計分），因為它的欄位格式表達不了這些欄位；這些欄位列在答案那一行的 `skipped_fields` 裡，不計入它那一列。所以它那一列不能直接跟其他列比。
 
 考卷在 2026-11-27 定稿後，修正了 39 個標準答案：6 個改了值，33 個欄位因為兩種答案一樣說得通而不再計分。跟修正後的值不同的答案都重新盲審過。每一筆修改、原因和背後的文件文字：[benchmark/data/real-usage-changes.zh-TW.md](../benchmark/data/real-usage-changes.zh-TW.md)。
 
@@ -221,40 +221,37 @@ Ollama 用 `examples/ollama/` 裡的 Modelfile 跑 Q4_K_M 的 GGUF。它在保�
 
 [fdem-9b-MLX-4bit](https://huggingface.co/davidleitw/fdem-9b-MLX-4bit)。執行環境：Apple Silicon 上的 mlx-vlm 0.7.9，透過 fdem 的通用 backend。
 
-<!-- pending: release run -->
 <!-- from: python benchmark/score.py benchmark/answers/variants/fdem-9b-mlx-4bit.jsonl and python benchmark/score.py --data benchmark/data/real-usage.jsonl benchmark/answers/real-usage/variants/fdem-9b-mlx-4bit.jsonl -->
 | 考卷 | 答對 | 答錯 | 留空 | 沒寫卻填了 | 跟 bf16 答案相同 |
 |---|---|---|---|---|---|
-| 保留的英文（有寫 2,957 / 沒寫 218） | 待測 | 待測 | 待測 | 待測 | 待測 |
-| 保留的中文（948） | 待測 | 待測 | 待測 | - | 待測 |
-| 保留的日文（1,077 / 156） | 待測 | 待測 | 待測 | 待測 | 待測 |
-| 真實使用情境集（1,757 / 389） | 待測 | 待測 | 待測 | 待測 | 待測 |
+| 保留的英文（有寫 2,957 / 沒寫 218） | 2,903 | 22 | 32 | 13 / 218 | 98.4% |
+| 保留的中文（948） | 910 | 31 | 7 | - | 92.4% |
+| 保留的日文（1,077 / 156） | 1,023 | 51 | 3 | 7 / 156 | 97.1% |
+| 真實使用情境集（1,757 / 389） | 1,591 | 130 | 36 | 28 / 389 | 92.1% |
 
 ### fdem-4b MLX 4-bit
 
 [fdem-4b-MLX-4bit](https://huggingface.co/davidleitw/fdem-4b-MLX-4bit)。執行環境：Apple Silicon 上的 mlx-vlm 0.7.9，透過 fdem 的通用 backend。
 
-<!-- pending: release run -->
 <!-- from: python benchmark/score.py benchmark/answers/variants/fdem-4b-mlx-4bit.jsonl and python benchmark/score.py --data benchmark/data/real-usage.jsonl benchmark/answers/real-usage/variants/fdem-4b-mlx-4bit.jsonl -->
 | 考卷 | 答對 | 答錯 | 留空 | 沒寫卻填了 | 跟 bf16 答案相同 |
 |---|---|---|---|---|---|
-| 保留的英文（有寫 2,957 / 沒寫 218） | 待測 | 待測 | 待測 | 待測 | 待測 |
-| 保留的中文（948） | 待測 | 待測 | 待測 | - | 待測 |
-| 保留的日文（1,077 / 156） | 待測 | 待測 | 待測 | 待測 | 待測 |
-| 真實使用情境集（1,757 / 389） | 待測 | 待測 | 待測 | 待測 | 待測 |
+| 保留的英文（有寫 2,957 / 沒寫 218） | 2,889 | 31 | 37 | 8 / 218 | 98.3% |
+| 保留的中文（948） | 885 | 43 | 20 | - | 90.2% |
+| 保留的日文（1,077 / 156） | 1,043 | 31 | 3 | 2 / 156 | 96.0% |
+| 真實使用情境集（1,757 / 389） | 1,556 | 139 | 62 | 23 / 389 | 89.6% |
 
 ### fdem-4b MLX 8-bit
 
 [fdem-4b-MLX-8bit](https://huggingface.co/davidleitw/fdem-4b-MLX-8bit)。執行環境：Apple Silicon 上的 mlx-vlm 0.7.9，透過 fdem 的通用 backend。
 
-<!-- pending: release run -->
 <!-- from: python benchmark/score.py benchmark/answers/variants/fdem-4b-mlx-8bit.jsonl and python benchmark/score.py --data benchmark/data/real-usage.jsonl benchmark/answers/real-usage/variants/fdem-4b-mlx-8bit.jsonl -->
 | 考卷 | 答對 | 答錯 | 留空 | 沒寫卻填了 | 跟 bf16 答案相同 |
 |---|---|---|---|---|---|
-| 保留的英文（有寫 2,957 / 沒寫 218） | 待測 | 待測 | 待測 | 待測 | 待測 |
-| 保留的中文（948） | 待測 | 待測 | 待測 | - | 待測 |
-| 保留的日文（1,077 / 156） | 待測 | 待測 | 待測 | 待測 | 待測 |
-| 真實使用情境集（1,757 / 389） | 待測 | 待測 | 待測 | 待測 | 待測 |
+| 保留的英文（有寫 2,957 / 沒寫 218） | 2,895 | 33 | 29 | 9 / 218 | 99.6% |
+| 保留的中文（948） | 889 | 32 | 27 | - | 99.4% |
+| 保留的日文（1,077 / 156） | 1,048 | 24 | 5 | 8 / 156 | 99.8% |
+| 真實使用情境集（1,757 / 389） | 1,574 | 119 | 64 | 21 / 389 | 98.6% |
 
 ## <a id="speed"></a>速度
 
@@ -262,12 +259,11 @@ Ollama 用 `examples/ollama/` 裡的 Modelfile 跑 Q4_K_M 的 GGUF。它在保�
 
 - **bf16 和 FP8**：vLLM 0.33.0，開 MTP 推測解碼（一次多猜 3 個 token），只開 `--enable-prefix-caching`，每換一種同時請求數之前都清空 cache。從開發用的那一半（`core.jsonl`）固定抽 200 列，涵蓋全部八個部分，每列用自己的欄位清單，同時請求數 1、8、32、64。每一列都以文字送出；在 benchmark 裡是頁面圖片的 121 列，送的是它們的 OCR 文字。
 - **GGUF**：llama-server（llama.cpp b11146、8 個 slot、每個 16,384 個 token、所有層都放在 GPU 上），同時請求數 1 和 8，用的是上面抽樣的前 50 列：商業 PDF、收據和表單，以 OCR 文字送出。這些列不是整個樣本，所以 GGUF 的數字只能互相比，不要跟 vLLM 的列比。
-- **MLX**：一台 Apple Silicon 的 Mac。
+- **MLX**：一台 Mac mini（Apple M4、16 GB、macOS 15.6），mlx-vlm 0.7.9，一次送一個請求，跑完整個保留的那一半（933 份文件，照 benchmark 給的方式以文字或頁面圖片送出）。mlx-vlm 不記錄每個請求的時間，所以秒數是平均值（總時間除以文件數），不是中位數。這些文件跟 vLLM 的抽樣不同，含頁面圖片，而且一次只送一個請求，所以 MLX 的數字只能互相比，不要跟 vLLM 的列比。
 
-每秒文件數是文件數除以從第一個請求到最後一個答案的時間；中位數是從送出請求到拿到答案的時間。最高記憶體用量是量測期間 nvidia-smi 顯示的最大顯示卡記憶體用量。vLLM 啟動時會占用最多 90% 的顯示卡（`--gpu-memory-utilization 0.90`），並用 cache 填滿，所以它的最高用量反映的是這個設定，不是模型需要多少。bf16 的量測，以及 fdem-9b FP8 同時 1 個請求的那次量測進行時，同一台機器也在上傳 weights。
+每秒文件數是文件數除以從第一個請求到最後一個答案的時間；中位數是從送出請求到拿到答案的時間。最高記憶體用量是量測期間 nvidia-smi 顯示的最大顯示卡記憶體用量；MLX 則是 mlx-vlm 伺服器加上 fdem client 的最高記憶體占用（Mac 的統一記憶體），不是 nvidia-smi 的讀數。vLLM 啟動時會占用最多 90% 的顯示卡（`--gpu-memory-utilization 0.90`），並用 cache 填滿，所以它的最高用量反映的是這個設定，不是模型需要多少。bf16 的量測，以及 fdem-9b FP8 同時 1 個請求的那次量測進行時，同一台機器也在上傳 weights。
 
-<!-- pending: release run -->
-<!-- from: the release run's speed stages on the RTX 5090, 2026-11-28 (speed summaries and nvidia-smi samples of that run; not in this repository) -->
+<!-- from: the release run's speed stages on the RTX 5090, 2026-11-28 (speed summaries and nvidia-smi samples of that run; not in this repository); MLX rows: the MLX benchmark runs on the Mac mini, 2026-11-28 to 2026-11-29 (timings.json of each run; not in this repository) -->
 | 版本 | 硬體 | 執行環境 | 同時請求數 | 每秒文件數 | 每份文件秒數中位數 | 最高記憶體用量 |
 |---|---|---|---|---|---|---|
 | fdem-9b bf16 | RTX 5090 | vLLM 0.33.0 | 1 / 8 / 32 / 64 | 1.5 / 4.8 / 5.6 / 5.6 | 0.557 / 1.414 / 5.337 / 11.329 | 27.6 GiB（預留） |
@@ -278,8 +274,8 @@ Ollama 用 `examples/ollama/` 裡的 Modelfile 跑 Q4_K_M 的 GGUF。它在保�
 | fdem-9b GGUF Q4_K_M | RTX 5090 | llama-server | 1 / 8 | 1.2 / 2.2 | 0.827 / 3.377 | 11.0 GiB |
 | fdem-4b GGUF Q8_0 | RTX 5090 | llama-server | 1 / 8 | 1.3 / 2.0 | 0.728 / 3.512 | 10.2 GiB |
 | fdem-4b GGUF Q4_K_M | RTX 5090 | llama-server | 1 / 8 | 1.4 / 2.0 | 0.655 / 3.744 | 8.5 GiB |
-| fdem-9b MLX 4-bit | 待測 | mlx-vlm 0.7.9 | 1 | 待測 | 待測 | 待測 |
-| fdem-4b MLX 4-bit / 8-bit | 待測 | mlx-vlm 0.7.9 | 1 | 待測 | 待測 | 待測 |
+| fdem-9b MLX 4-bit | Mac mini M4（16 GB） | mlx-vlm 0.7.9 | 1 | 0.05 | 21.0（平均） | 8.1 GiB |
+| fdem-4b MLX 4-bit / 8-bit | Mac mini M4（16 GB） | mlx-vlm 0.7.9 | 1 | 0.10 / 0.08 | 10.4 / 12.1（平均） | 5.2 / 7.2 GiB |
 
 ### <a id="one-field-list-over-many-documents"></a>同一份欄位清單跑很多文件
 

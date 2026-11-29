@@ -6,7 +6,7 @@
 
 模型：[fdem-4b](https://huggingface.co/davidleitw/fdem-4b)、[fdem-9b](https://huggingface.co/davidleitw/fdem-9b)。Benchmark：[fdem-benchmark](https://huggingface.co/datasets/davidleitw/fdem-benchmark)。
 
-<!-- video: the launch video is being redone; add its link here -->
+<a href="https://youtu.be/q3sTG01xD-w"><img src="docs/images/video-cover.jpg" width="560" alt="在 YouTube 觀看 41 秒的英文介紹影片。一份報價單沒寫交貨日，四個模型填了租期的日期，fdem-9b 回傳 null。接著是 benchmark 上文件沒寫卻填了值的次數、全部答對的文件數，以及單張 GPU 的速度。"></a>
 
 ![文件加上 schema（invoice_number 是 text、total_due 是 number、due_date 是 date）交給 fdem-4b 或 fdem-9b。結果是 "INV-1042"、從 NT$3,480 轉成的 3480，以及文件沒寫、回傳 null 的 due_date](docs/images/flow-zh.svg)
 
@@ -232,9 +232,7 @@ fdem-serve --model fdem-4b --backend chat --server-kind lm-studio --server-url h
 | [fdem-4b](https://huggingface.co/davidleitw/fdem-4b) | Qwen3.5-4B | bf16 safetensors | vLLM 0.33.0、Transformers | 9.3 GB | [見下方](#成績) |
 | [fdem-9b-FP8](https://huggingface.co/davidleitw/fdem-9b-FP8)、[fdem-4b-FP8](https://huggingface.co/davidleitw/fdem-4b-FP8) | 同上 | FP8（llm-compressor FP8_DYNAMIC） | vLLM 0.33.0 | 14.0 GB、6.8 GB | [docs/results.zh-TW.md](docs/results.zh-TW.md#compressed-variants) |
 | [fdem-9b-GGUF](https://huggingface.co/davidleitw/fdem-9b-GGUF)、[fdem-4b-GGUF](https://huggingface.co/davidleitw/fdem-4b-GGUF) | 同上 | GGUF Q8_0 和 Q4_K_M，視覺部分 BF16 | llama.cpp、Ollama、LM Studio | Q8_0 9.5 GB、4.5 GB；Q4_K_M 5.6 GB、2.7 GB；視覺部分 0.92 GB、0.68 GB | [docs/results.zh-TW.md](docs/results.zh-TW.md#compressed-variants) |
-| [fdem-9b-MLX-4bit](https://huggingface.co/davidleitw/fdem-9b-MLX-4bit)、[fdem-4b-MLX-4bit](https://huggingface.co/davidleitw/fdem-4b-MLX-4bit)、[fdem-4b-MLX-8bit](https://huggingface.co/davidleitw/fdem-4b-MLX-8bit) | 同上 | MLX 4-bit 和 8-bit | Apple Silicon 上的 mlx-vlm | 待測 | 待測 |
-
-<!-- pending: release run -->
+| [fdem-9b-MLX-4bit](https://huggingface.co/davidleitw/fdem-9b-MLX-4bit)、[fdem-4b-MLX-4bit](https://huggingface.co/davidleitw/fdem-4b-MLX-4bit)、[fdem-4b-MLX-8bit](https://huggingface.co/davidleitw/fdem-4b-MLX-8bit) | 同上 | MLX 4-bit 和 8-bit | Apple Silicon 上的 mlx-vlm | 4-bit 6.0 GB、3.1 GB；8-bit 5.2 GB | [docs/results.zh-TW.md](docs/results.zh-TW.md#compressed-variants) |
 
 預設選 fdem-9b。放不下 9B、處理日文，或需要速度時選 fdem-4b：短文件共用同一份欄位清單時，它每秒讀的文件是 fdem-9b 的 2.6 到 3.1 倍（只算開了 prompt cache 的 vLLM 伺服器本身、一張 RTX 5090：英文收據每秒 32 對 12 張，日文收據 40 對 13 張）。FP8 在 Ada、Hopper、Blackwell 顯示卡上用 FP8 運算；在 A100 上 vLLM 只把 weights 存成 FP8，運算還是 16-bit。每個版本都有自己量出來的成績，列在 [docs/results.zh-TW.md](docs/results.zh-TW.md#compressed-variants)，不要直接套用 bf16 的成績。
 
@@ -268,11 +266,11 @@ fdem-serve --model fdem-4b --backend chat --server-kind lm-studio --server-url h
 | qwen3.5-9b（base model） | 1,633 | 100 | 24 | 67 / 389 | 96 / 198 | 7.78 |
 | nuextract3 | 1,580 | 155 | 22 | 77 / 389 | 70 / 198 | 10.81 |
 | qwen3.5-4b（base model） | 1,576 | 147 | 34 | 92 / 389 | 68 / 198 | 11.14 |
-| clairic-flash（198 份中的 142 份） | 881 | 79 | 47 | 25 / 203 | 60 / 142 | 8.60 |
+| clairic-flash | 1,198 | 134 | 76 | 49 / 309 | 72 / 198 | 10.66 |
 
-clairic-flash 是 Cloudflare 的線上擷取模型，目前只答了 198 份裡的 142 份，它那一列只算這些文件。它的欄位格式表達不了某些欄位（幣別、文件類型、品項表格等），所以有 133 份文件沒問它這些欄位，這些欄位也不計入它的成績。因此它那一列不能直接跟其他列比。
+clairic-flash 是 Cloudflare 的線上擷取模型。它的欄位格式表達不了某些欄位（幣別、文件類型、品項表格等），所以有 187 份文件沒問它這些欄位，這些欄位也不計入它的成績。因此它那一列不能直接跟其他列比。
 
-速度：一張 RTX 5090、vLLM 0.33.0，200 份 benchmark 文件都以文字送入、各用自己的欄位清單。fdem-4b 一次送一個請求時，每份中位數 0.345 秒；同時送 32 個請求時，每秒讀 11.4 份。fdem-9b 是 0.557 秒和每秒 5.6 份。FP8、GGUF 以及每個數字怎麼量的，見 [docs/results.zh-TW.md](docs/results.zh-TW.md#speed)。同一份欄位清單跑大量文件、開和不開 prompt cache 的比較：[docs/results.zh-TW.md](docs/results.zh-TW.md#one-field-list-over-many-documents)。
+速度：一張 RTX 5090、vLLM 0.33.0，200 份 benchmark 文件都以文字送入、各用自己的欄位清單。fdem-4b 一次送一個請求時，每份中位數 0.345 秒；同時送 32 個請求時，每秒讀 11.4 份。fdem-9b 是 0.557 秒和每秒 5.6 份。FP8、GGUF、MLX 以及每個數字怎麼量的，見 [docs/results.zh-TW.md](docs/results.zh-TW.md#speed)。同一份欄位清單跑大量文件、開和不開 prompt cache 的比較：[docs/results.zh-TW.md](docs/results.zh-TW.md#one-field-list-over-many-documents)。
 
 ## Benchmark
 

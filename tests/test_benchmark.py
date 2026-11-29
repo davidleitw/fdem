@@ -13,11 +13,10 @@ spec.loader.exec_module(score)
 EXPECTED = {"fdem-4b": (2899, 30, 28, 7, 297), "fdem-9b": (2900, 19, 38, 8, 302),
             "qwen3.5-9b": (2915, 20, 22, 33, 285), "nuextract3": (2897, 30, 30, 19, 281),
             "claude-sonnet": (2894, 10, 53, 0, 302)}
-# Real usage: right, wrong, blank, unreviewed, filled empty fields, empty fields, documents. clairic-flash has
-# answered 142 of the 198 documents so far; rerunning the export changes its line.
+# Real usage: right, wrong, blank, unreviewed, filled empty fields, empty fields, documents.
 REAL_USAGE = {"fdem-9b": (1604, 114, 39, 0, 21, 389, 198), "fdem-4b": (1570, 121, 66, 0, 21, 389, 198),
               "nuextract3": (1580, 155, 22, 0, 77, 389, 198), "qwen3.5-4b": (1576, 147, 34, 0, 92, 389, 198),
-              "qwen3.5-9b": (1633, 100, 24, 0, 67, 389, 198), "clairic-flash": (881, 79, 47, 0, 25, 203, 142)}
+              "qwen3.5-9b": (1633, 100, 24, 0, 67, 389, 198), "clairic-flash": (1198, 134, 76, 0, 49, 309, 198)}
 
 
 class PublishedScores(unittest.TestCase):

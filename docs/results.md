@@ -106,10 +106,10 @@ How models were run: fdem-4b with its own prompt (`general-v8-en`), fdem-9b and 
 | qwen3.5-9b (base model) | 1,633 | 100 | 24 | 0 | 67 / 389 | 96 / 198 | 7.78 |
 | qwen3.5-4b (base model) | 1,576 | 147 | 34 | 0 | 92 / 389 | 68 / 198 | 11.14 |
 | nuextract3 | 1,580 | 155 | 22 | 0 | 77 / 389 | 70 / 198 | 10.81 |
-| *Hosted, partial* | | | | | | | |
-| clairic-flash | 881 | 79 | 47 | 0 | 25 / 203 | 60 / 142 | 8.60 |
+| *Hosted* | | | | | | | |
+| clairic-flash | 1,198 | 134 | 76 | 0 | 49 / 309 | 72 / 198 | 10.66 |
 
-clairic-flash has answered 142 of the 198 documents so far, and its row counts only those. On 133 of them it was not asked one or more fields (318 fields in all: currency, document type, item tables and others) because its field schema cannot express them; those fields are listed in the answer line's `skipped_fields` and left out of its row. Its row is therefore not directly comparable to the others.
+On 187 of the 198 documents clairic-flash was not asked one or more fields (445 fields in all: currency, document type, item tables and others; 429 of them count in the other rows) because its field schema cannot express them; those fields are listed in the answer line's `skipped_fields` and left out of its row. Its row is therefore not directly comparable to the others.
 
 39 expected answers were changed after the set was frozen on 2026-11-27: 6 corrected values and 33 fields dropped from scoring because two answers were equally defensible. Answers that differ from a corrected value were judged blind again. Every change, with its reason and the document text behind it: [benchmark/data/real-usage-changes.md](../benchmark/data/real-usage-changes.md).
 
@@ -221,40 +221,37 @@ Ollama runs the Q4_K_M GGUF with the Modelfiles in `examples/ollama/`. It was sm
 
 [fdem-9b-MLX-4bit](https://huggingface.co/davidleitw/fdem-9b-MLX-4bit). Runtime: mlx-vlm 0.7.9 on Apple Silicon, through the fdem generic backend.
 
-<!-- pending: release run -->
 <!-- from: python benchmark/score.py benchmark/answers/variants/fdem-9b-mlx-4bit.jsonl and python benchmark/score.py --data benchmark/data/real-usage.jsonl benchmark/answers/real-usage/variants/fdem-9b-mlx-4bit.jsonl -->
 | Set | Right | Wrong | Blank | Filled empty fields | Same answer as bf16 |
 |---|---|---|---|---|---|
-| Held-back English (2,957 stated / 218 empty) | pending | pending | pending | pending | pending |
-| Held-back Chinese (948) | pending | pending | pending | - | pending |
-| Held-back Japanese (1,077 / 156) | pending | pending | pending | pending | pending |
-| Real-usage (1,757 / 389) | pending | pending | pending | pending | pending |
+| Held-back English (2,957 stated / 218 empty) | 2,903 | 22 | 32 | 13 / 218 | 98.4% |
+| Held-back Chinese (948) | 910 | 31 | 7 | - | 92.4% |
+| Held-back Japanese (1,077 / 156) | 1,023 | 51 | 3 | 7 / 156 | 97.1% |
+| Real-usage (1,757 / 389) | 1,591 | 130 | 36 | 28 / 389 | 92.1% |
 
 ### fdem-4b MLX 4-bit
 
 [fdem-4b-MLX-4bit](https://huggingface.co/davidleitw/fdem-4b-MLX-4bit). Runtime: mlx-vlm 0.7.9 on Apple Silicon, through the fdem generic backend.
 
-<!-- pending: release run -->
 <!-- from: python benchmark/score.py benchmark/answers/variants/fdem-4b-mlx-4bit.jsonl and python benchmark/score.py --data benchmark/data/real-usage.jsonl benchmark/answers/real-usage/variants/fdem-4b-mlx-4bit.jsonl -->
 | Set | Right | Wrong | Blank | Filled empty fields | Same answer as bf16 |
 |---|---|---|---|---|---|
-| Held-back English (2,957 stated / 218 empty) | pending | pending | pending | pending | pending |
-| Held-back Chinese (948) | pending | pending | pending | - | pending |
-| Held-back Japanese (1,077 / 156) | pending | pending | pending | pending | pending |
-| Real-usage (1,757 / 389) | pending | pending | pending | pending | pending |
+| Held-back English (2,957 stated / 218 empty) | 2,889 | 31 | 37 | 8 / 218 | 98.3% |
+| Held-back Chinese (948) | 885 | 43 | 20 | - | 90.2% |
+| Held-back Japanese (1,077 / 156) | 1,043 | 31 | 3 | 2 / 156 | 96.0% |
+| Real-usage (1,757 / 389) | 1,556 | 139 | 62 | 23 / 389 | 89.6% |
 
 ### fdem-4b MLX 8-bit
 
 [fdem-4b-MLX-8bit](https://huggingface.co/davidleitw/fdem-4b-MLX-8bit). Runtime: mlx-vlm 0.7.9 on Apple Silicon, through the fdem generic backend.
 
-<!-- pending: release run -->
 <!-- from: python benchmark/score.py benchmark/answers/variants/fdem-4b-mlx-8bit.jsonl and python benchmark/score.py --data benchmark/data/real-usage.jsonl benchmark/answers/real-usage/variants/fdem-4b-mlx-8bit.jsonl -->
 | Set | Right | Wrong | Blank | Filled empty fields | Same answer as bf16 |
 |---|---|---|---|---|---|
-| Held-back English (2,957 stated / 218 empty) | pending | pending | pending | pending | pending |
-| Held-back Chinese (948) | pending | pending | pending | - | pending |
-| Held-back Japanese (1,077 / 156) | pending | pending | pending | pending | pending |
-| Real-usage (1,757 / 389) | pending | pending | pending | pending | pending |
+| Held-back English (2,957 stated / 218 empty) | 2,895 | 33 | 29 | 9 / 218 | 99.6% |
+| Held-back Chinese (948) | 889 | 32 | 27 | - | 99.4% |
+| Held-back Japanese (1,077 / 156) | 1,048 | 24 | 5 | 8 / 156 | 99.8% |
+| Real-usage (1,757 / 389) | 1,574 | 119 | 64 | 21 / 389 | 98.6% |
 
 ## Speed
 
@@ -262,12 +259,11 @@ Every speed number names its hardware and runtime. The bf16, FP8 and GGUF number
 
 - **bf16 and FP8**: vLLM 0.33.0 with MTP speculative decoding (3 tokens) and `--enable-prefix-caching` alone, the cache emptied before each level. A fixed sample of 200 rows from the core half, from all eight parts, each with its own field list, at 1, 8, 32 and 64 requests in flight. Every row was sent as text; the 121 rows that are page images in the benchmark were sent as their OCR text.
 - **GGUF**: llama-server (llama.cpp b11146, 8 slots of 16,384 tokens, all layers on the GPU) at 1 and 8 requests in flight, on the first 50 rows of that sample: business PDFs, receipts and forms, sent as their OCR text. These rows are not the whole sample, so compare GGUF numbers with each other, not with the vLLM rows.
-- **MLX**: an Apple Silicon Mac.
+- **MLX**: a Mac mini (Apple M4, 16 GB, macOS 15.6) with mlx-vlm 0.7.9, one request at a time, over the whole held-back half (933 documents, as text or page image as the benchmark gives them). mlx-vlm logs no per-request times, so the seconds figure is the mean (total time divided by documents), not a median. These are different documents from the vLLM sample, page images included, sent one at a time, so compare MLX numbers with each other, not with the vLLM rows.
 
-Documents per second is the number of documents divided by the time from the first request to the last answer; the median is the time from sending a request to its answer. Peak memory is the most GPU memory in use that nvidia-smi showed during the run. vLLM takes up to 90% of the card when it starts (`--gpu-memory-utilization 0.90`) and fills it with cache, so its peak shows that setting, not what the model needs. A weights upload ran on the same machine during the bf16 runs and the fdem-9b FP8 run at 1 request in flight.
+Documents per second is the number of documents divided by the time from the first request to the last answer; the median is the time from sending a request to its answer. Peak memory is the most GPU memory in use that nvidia-smi showed during the run; for MLX it is the peak memory footprint of the mlx-vlm server and the fdem client together (unified memory), not an nvidia-smi reading. vLLM takes up to 90% of the card when it starts (`--gpu-memory-utilization 0.90`) and fills it with cache, so its peak shows that setting, not what the model needs. A weights upload ran on the same machine during the bf16 runs and the fdem-9b FP8 run at 1 request in flight.
 
-<!-- pending: release run -->
-<!-- from: the release run's speed stages on the RTX 5090, 2026-11-28 (speed summaries and nvidia-smi samples of that run; not in this repository) -->
+<!-- from: the release run's speed stages on the RTX 5090, 2026-11-28 (speed summaries and nvidia-smi samples of that run; not in this repository); MLX rows: the MLX benchmark runs on the Mac mini, 2026-11-28 to 2026-11-29 (timings.json of each run; not in this repository) -->
 | Variant | Hardware | Runtime | Requests in flight | Documents per second | Median seconds per document | Peak memory |
 |---|---|---|---|---|---|---|
 | fdem-9b bf16 | RTX 5090 | vLLM 0.33.0 | 1 / 8 / 32 / 64 | 1.5 / 4.8 / 5.6 / 5.6 | 0.557 / 1.414 / 5.337 / 11.329 | 27.6 GiB (reserved) |
@@ -278,8 +274,8 @@ Documents per second is the number of documents divided by the time from the fir
 | fdem-9b GGUF Q4_K_M | RTX 5090 | llama-server | 1 / 8 | 1.2 / 2.2 | 0.827 / 3.377 | 11.0 GiB |
 | fdem-4b GGUF Q8_0 | RTX 5090 | llama-server | 1 / 8 | 1.3 / 2.0 | 0.728 / 3.512 | 10.2 GiB |
 | fdem-4b GGUF Q4_K_M | RTX 5090 | llama-server | 1 / 8 | 1.4 / 2.0 | 0.655 / 3.744 | 8.5 GiB |
-| fdem-9b MLX 4-bit | pending | mlx-vlm 0.7.9 | 1 | pending | pending | pending |
-| fdem-4b MLX 4-bit / 8-bit | pending | mlx-vlm 0.7.9 | 1 | pending | pending | pending |
+| fdem-9b MLX 4-bit | Mac mini M4 (16 GB) | mlx-vlm 0.7.9 | 1 | 0.05 | 21.0 (mean) | 8.1 GiB |
+| fdem-4b MLX 4-bit / 8-bit | Mac mini M4 (16 GB) | mlx-vlm 0.7.9 | 1 | 0.10 / 0.08 | 10.4 / 12.1 (mean) | 5.2 / 7.2 GiB |
 
 ### One field list over many documents
 

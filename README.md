@@ -6,7 +6,7 @@
 
 Models: [fdem-4b](https://huggingface.co/davidleitw/fdem-4b), [fdem-9b](https://huggingface.co/davidleitw/fdem-9b). Benchmark: [fdem-benchmark](https://huggingface.co/datasets/davidleitw/fdem-benchmark).
 
-<!-- video: the launch video is being redone; add its link here -->
+<a href="https://youtu.be/q3sTG01xD-w"><img src="docs/images/video-cover.jpg" width="560" alt="Watch the 41-second introduction on YouTube. A quote never gives a delivery date: four models fill in a rental date and fdem-9b returns null. Then the counts of made-up values and fully right documents on the benchmark, and the speed on one GPU."></a>
 
 ![A document and a schema (invoice_number as text, total_due as number, due_date as date) go into fdem-4b or fdem-9b. The result holds "INV-1042", 3480 read from NT$3,480, and null for due_date because the document does not state it](docs/images/flow.svg)
 
@@ -232,9 +232,7 @@ Both models read text and page images. Field names must be English; documents an
 | [fdem-4b](https://huggingface.co/davidleitw/fdem-4b) | Qwen3.5-4B | bf16 safetensors | vLLM 0.33.0, Transformers | 9.3 GB | [below](#results) |
 | [fdem-9b-FP8](https://huggingface.co/davidleitw/fdem-9b-FP8), [fdem-4b-FP8](https://huggingface.co/davidleitw/fdem-4b-FP8) | same | FP8 (llm-compressor FP8_DYNAMIC) | vLLM 0.33.0 | 14.0 GB, 6.8 GB | [docs/results.md](docs/results.md#compressed-variants) |
 | [fdem-9b-GGUF](https://huggingface.co/davidleitw/fdem-9b-GGUF), [fdem-4b-GGUF](https://huggingface.co/davidleitw/fdem-4b-GGUF) | same | GGUF Q8_0 and Q4_K_M, BF16 vision projector | llama.cpp, Ollama, LM Studio | Q8_0 9.5 GB, 4.5 GB; Q4_K_M 5.6 GB, 2.7 GB; vision projector 0.92 GB, 0.68 GB | [docs/results.md](docs/results.md#compressed-variants) |
-| [fdem-9b-MLX-4bit](https://huggingface.co/davidleitw/fdem-9b-MLX-4bit), [fdem-4b-MLX-4bit](https://huggingface.co/davidleitw/fdem-4b-MLX-4bit), [fdem-4b-MLX-8bit](https://huggingface.co/davidleitw/fdem-4b-MLX-8bit) | same | MLX 4-bit and 8-bit | mlx-vlm on Apple Silicon | pending | pending |
-
-<!-- pending: release run -->
+| [fdem-9b-MLX-4bit](https://huggingface.co/davidleitw/fdem-9b-MLX-4bit), [fdem-4b-MLX-4bit](https://huggingface.co/davidleitw/fdem-4b-MLX-4bit), [fdem-4b-MLX-8bit](https://huggingface.co/davidleitw/fdem-4b-MLX-8bit) | same | MLX 4-bit and 8-bit | mlx-vlm on Apple Silicon | 4-bit 6.0 GB, 3.1 GB; 8-bit 5.2 GB | [docs/results.md](docs/results.md#compressed-variants) |
 
 Pick fdem-9b by default. Pick fdem-4b when the 9B does not fit, for Japanese, or for speed: on short documents with one field list it reads 2.6 to 3.1 times as many documents per second (the vLLM server alone with the prompt cache, one RTX 5090: 32 against 12 English receipts per second and 40 against 13 Japanese ones). FP8 runs real FP8 math on Ada, Hopper and Blackwell GPUs; on an A100 vLLM stores the weights in FP8 but computes in 16-bit. Each variant has its own measured scores in [docs/results.md](docs/results.md#compressed-variants); do not assume the bf16 scores for them.
 
@@ -268,11 +266,11 @@ Every model below answered the same benchmark documents. Answers that did not ma
 | qwen3.5-9b (base model) | 1,633 | 100 | 24 | 67 / 389 | 96 / 198 | 7.78 |
 | nuextract3 | 1,580 | 155 | 22 | 77 / 389 | 70 / 198 | 10.81 |
 | qwen3.5-4b (base model) | 1,576 | 147 | 34 | 92 / 389 | 68 / 198 | 11.14 |
-| clairic-flash (142 of 198 documents) | 881 | 79 | 47 | 25 / 203 | 60 / 142 | 8.60 |
+| clairic-flash | 1,198 | 134 | 76 | 49 / 309 | 72 / 198 | 10.66 |
 
-clairic-flash, Cloudflare's hosted extraction model, has answered 142 of the 198 documents so far, and its row counts only those. Its field schema cannot express some fields (currency, document type, item tables and others), so on 133 documents it was not asked them, and they are left out of its row. Its row is not directly comparable to the others.
+clairic-flash is Cloudflare's hosted extraction model. Its field schema cannot express some fields (currency, document type, item tables and others), so on 187 documents it was not asked them, and they are left out of its row. Its row is not directly comparable to the others.
 
-Speed on one RTX 5090 with vLLM 0.33.0, for 200 benchmark documents sent as text, each with its own field list: fdem-4b took a median 0.345 s per document one request at a time and read 11.4 documents per second with 32 requests at once; fdem-9b 0.557 s and 5.6 per second. FP8, GGUF and how each number was measured: [docs/results.md](docs/results.md#speed). One field list over many documents, with and without the prompt cache: [docs/results.md](docs/results.md#one-field-list-over-many-documents).
+Speed on one RTX 5090 with vLLM 0.33.0, for 200 benchmark documents sent as text, each with its own field list: fdem-4b took a median 0.345 s per document one request at a time and read 11.4 documents per second with 32 requests at once; fdem-9b 0.557 s and 5.6 per second. FP8, GGUF, MLX and how each number was measured: [docs/results.md](docs/results.md#speed). One field list over many documents, with and without the prompt cache: [docs/results.md](docs/results.md#one-field-list-over-many-documents).
 
 ## Benchmark
 

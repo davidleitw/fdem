@@ -42,7 +42,7 @@ It prints one table per language group (English, Chinese, Japanese; the real-usa
 
 ### Verdicts
 
-`verdicts.jsonl` holds 6,756 verdicts, one per line:
+`verdicts.jsonl` holds 6,989 verdicts, one per line:
 
 ```json
 {"set": "companies-house", "doc": "ch-Prod223_4346_01617396_20260331", "field": "cash_and_bank_current", "answer": 48932, "tier": "info_wrong"}
@@ -176,10 +176,9 @@ Held-back half (`answers/`):
 - `clairic`: Cloudflare's hosted extraction API in its November 2026 preview, given the document text (OCR text on image rows).
 - `claude-haiku`, `claude-sonnet`, `gpt-6-luna`: hosted general models.
 
-Real-usage set (`answers/real-usage/`): `fdem-4b` (`general-v8-en`), `fdem-9b`, `qwen3.5-4b` and `qwen3.5-9b` (`general-v7-en`), `nuextract3` (its maker's template), all on vLLM 0.33.0 with the page image alone on image rows; and `clairic-flash` (Cloudflare's hosted `@cf/cloudflare/clairic-flash`, same inputs), which has answered 142 of the 198 documents so far and was not asked 318 fields on 133 of them because its field schema cannot express them.
+Real-usage set (`answers/real-usage/`): `fdem-4b` (`general-v8-en`), `fdem-9b`, `qwen3.5-4b` and `qwen3.5-9b` (`general-v7-en`), `nuextract3` (its maker's template), all on vLLM 0.33.0 with the page image alone on image rows; and `clairic-flash` (Cloudflare's hosted `@cf/cloudflare/clairic-flash`, same inputs), which was not asked 445 fields on 187 of the 198 documents because its field schema cannot express them.
 
 Compressed variants of fdem (`answers/variants/`, `answers/real-usage/variants/`) were run with `run.py`: FP8 on vLLM 0.33.0, GGUF through llama-server and MLX through mlx-vlm 0.7.9, both with `--server-kind chat`. Score one with `python benchmark/score.py benchmark/answers/variants/fdem-9b-fp8.jsonl`.
-<!-- pending: release run -->
 
 [baselines/README.md](baselines/README.md) records each held-back model's revision, engine, server command, prompt layout and decoding settings.
 

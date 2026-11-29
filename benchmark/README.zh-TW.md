@@ -42,7 +42,7 @@ python benchmark/score.py --data benchmark/data/core.jsonl my-core-answers.jsonl
 
 ### <a id="verdicts"></a>判定
 
-`verdicts.jsonl` 有 6,756 筆判定，一行一筆：
+`verdicts.jsonl` 有 6,989 筆判定，一行一筆：
 
 ```json
 {"set": "companies-house", "doc": "ch-Prod223_4346_01617396_20260331", "field": "cash_and_bank_current", "answer": 48932, "tier": "info_wrong"}
@@ -176,10 +176,9 @@ python benchmark/run.py fdem-4b fdem-4b-gguf-q4_k_m.jsonl --server-kind chat --c
 - `clairic`：Cloudflare 的線上擷取 API，2026 年 11 月的預覽版，給文件文字（圖片列給 OCR 文字）。
 - `claude-haiku`、`claude-sonnet`、`gpt-6-luna`：線上的通用模型。
 
-真實使用情境集（`answers/real-usage/`）：`fdem-4b`（`general-v8-en`）、`fdem-9b`、`qwen3.5-4b` 和 `qwen3.5-9b`（`general-v7-en`）、`nuextract3`（它開發者的模板），全部在 vLLM 0.33.0 上跑，圖片列只給頁面圖片；還有 `clairic-flash`（Cloudflare 的線上服務 `@cf/cloudflare/clairic-flash`，輸入相同），它目前只答了 198 份中的 142 份，其中 133 份有共 318 個欄位沒問它，因為它的欄位格式表達不了這些欄位。
+真實使用情境集（`answers/real-usage/`）：`fdem-4b`（`general-v8-en`）、`fdem-9b`、`qwen3.5-4b` 和 `qwen3.5-9b`（`general-v7-en`）、`nuextract3`（它開發者的模板），全部在 vLLM 0.33.0 上跑，圖片列只給頁面圖片；還有 `clairic-flash`（Cloudflare 的線上服務 `@cf/cloudflare/clairic-flash`，輸入相同），198 份中有 187 份共 445 個欄位沒問它，因為它的欄位格式表達不了這些欄位。
 
 fdem 的壓縮版本（`answers/variants/`、`answers/real-usage/variants/`）都用 `run.py` 跑：FP8 在 vLLM 0.33.0 上，GGUF 透過 llama-server、MLX 透過 mlx-vlm 0.7.9，兩者都用 `--server-kind chat`。給其中一個計分：`python benchmark/score.py benchmark/answers/variants/fdem-9b-fp8.jsonl`。
-<!-- pending: release run -->
 
 [baselines/README.zh-TW.md](baselines/README.zh-TW.md) 記錄了保留的那一半每個模型的版本、推論引擎、伺服器指令、prompt 排列和解碼設定。
 
