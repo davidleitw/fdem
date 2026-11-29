@@ -150,7 +150,7 @@ for result in extractor.extract_many(fields, invoices):
 {'invoice_number': None, 'total_due': 180}
 ```
 
-結果照輸入順序回來。收據沒有發票號碼，所以那一欄是 None。最多 32 份文件同時跑（`max_workers`）。每份文件的 prompt 開頭都一樣（fdem 的指示；用 fdem-4b 時還包括你的欄位清單），所以 fdem 先把這段開頭送一次，vLLM 伺服器之後每份文件都直接重用。在一張 RTX 5090 上用 fdem-4b，`extract_many` 每秒從 20 張收據變 27 張。下圖比較的是 vLLM 伺服器本身開和不開 cache 的速度，包括 fdem 和 NuExtract3。原理見 [docs/api.zh-TW.md](docs/api.zh-TW.md#faster-repeated-requests)，完整數字見 [docs/results.zh-TW.md](docs/results.zh-TW.md#one-field-list-over-many-documents)。
+結果照輸入順序回來。收據沒有發票號碼，所以那一欄是 None。最多 32 份文件同時跑（`max_workers`）。每份文件的 prompt 開頭都一樣（fdem 的指示；用 fdem-4b 時還包括你的欄位清單），所以 fdem 先把這段開頭送一次，vLLM 伺服器之後每份文件都直接重用。在一張 RTX 5090 上用 fdem-4b，`extract_many` 每秒從 20.4 張收據變 27.5 張。下圖比較的是 vLLM 伺服器本身開和不開 cache 的速度，包括 fdem 和 NuExtract3。原理見 [docs/api.zh-TW.md](docs/api.zh-TW.md#faster-repeated-requests)，完整數字見 [docs/results.zh-TW.md](docs/results.zh-TW.md#one-field-list-over-many-documents)。
 
 ![同一份欄位清單、30 張收據文字、一張 RTX 5090 上每秒處理的文件數：fdem-9b 不開 cache 6.7、開 cache 12.3；fdem-4b 21.7 和 32.3；NuExtract3 27.2 和 31.5](docs/images/cache-speed-zh.svg)
 

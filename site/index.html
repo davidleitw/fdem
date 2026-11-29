@@ -82,7 +82,7 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
     <ul class="claims">
       <li><h3>It rarely fills a field the document does not state.</h3>
         <p>On the English held-back documents, fdem-9b filled 8 of the 218 fields the document leaves empty, against 19 to 119 for the other open models tested.</p></li>
-      <li><h3>Fewest wrong or invented values among the open models on English and real-usage documents.</h3>
+      <li><h3>Fewest wrong answers plus filled empty fields among the open models on English and real-usage documents.</h3>
         <p>Wrong answers plus filled empty fields, per 100 fields, on the English held-back documents: fdem-9b 0.85, against 1.54 for NuExtract3, the lowest of the other open models.</p></li>
       <li><h3>Fast when many documents share one field list.</h3>
         <p>fdem sends the start that all their prompts share once, and the vLLM server (the program that runs the model) reuses it, which is the prompt cache: on 30 receipts as text on one RTX 5090, fdem-4b goes from 21.7 to 32.3 documents per second.</p>
