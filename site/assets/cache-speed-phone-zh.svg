@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="256" viewBox="0 0 360 256" role="img" aria-labelledby="title desc" xml:lang="zh-TW">
+  <title id="title">同一份欄位清單、30 張收據文字</title>
+  <desc id="desc">同一份欄位清單、30 張收據文字、一張 RTX 5090 上每秒處理的文件數：fdem-9b 不開 cache 6.7、開 cache 12.3；fdem-4b 21.7 和 32.3；NuExtract3 27.2 和 31.5。</desc>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .bg { fill: #EAF0F7; } .paper { fill: #FFFFFF; stroke: #647FA6; stroke-width: 1.25; } .card { fill: #FFFFFF; }
+    .ink { fill: #0B172A; } .body { fill: #354E6E; } .accent { fill: #1C519F; }
+    .chip { fill: #DCE8F8; stroke: #1C519F; stroke-width: 1.25; } .rule { fill: #647FA6; }
+    .model { fill: #1C519F; } .on-model { fill: #FFFFFF; }
+    .arrow { fill: none; stroke: #3563A1; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .dash { fill: none; stroke: #1C519F; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .no { fill: #EB6834; } .yes { fill: #2A78D6; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0D1727; } .paper { fill: #111F34; stroke: #6485AE; } .card { fill: #111F34; }
+      .ink { fill: #F0F5FF; } .body { fill: #C0D2EB; } .accent { fill: #91C0FF; }
+      .chip { fill: #1D3658; stroke: #83B5FC; } .rule { fill: #6485AE; }
+      .model { fill: #214F91; } .arrow { stroke: #83B5FC; } .dash { stroke: #83B5FC; }
+      .no { fill: #D95926; } .yes { fill: #3987E5; }
+    }
+  </style>
+  <rect width="360" height="256" rx="10" class="card"/>
+  <text x="16" y="27" font-size="14" font-weight="700" class="ink">同一份欄位清單、30 張收據文字</text>
+  <text x="16" y="45" font-size="11.5" class="body">每秒處理的文件數，一張 RTX 5090</text>
+  <rect x="16" y="56" width="10" height="10" rx="2" class="no"/><text x="31" y="65" font-size="11.5" class="body">不開 cache</text>
+  <rect x="96" y="56" width="10" height="10" rx="2" class="yes"/><text x="111" y="65" font-size="11.5" class="body">開 prompt cache</text>
+  <text x="16" y="92" font-size="13" font-weight="700" class="ink">fdem-9b</text>
+  <rect x="16" y="99" width="56.3" height="13" rx="2" class="no"/><text x="78.3" y="110" font-size="12" class="ink">6.7</text>
+  <rect x="16" y="115" width="103.3" height="13" rx="2" class="yes"/><text x="125.3" y="126" font-size="12" font-weight="700" class="ink">12.3</text>
+  <text x="16" y="150" font-size="13" font-weight="700" class="ink">fdem-4b</text>
+  <rect x="16" y="157" width="182.3" height="13" rx="2" class="no"/><text x="204.3" y="168" font-size="12" class="ink">21.7</text>
+  <rect x="16" y="173" width="271.3" height="13" rx="2" class="yes"/><text x="293.3" y="184" font-size="12" font-weight="700" class="ink">32.3</text>
+  <text x="16" y="208" font-size="13" font-weight="700" class="ink">NuExtract3</text>
+  <rect x="16" y="215" width="228.5" height="13" rx="2" class="no"/><text x="250.5" y="226" font-size="12" class="ink">27.2</text>
+  <rect x="16" y="231" width="264.6" height="13" rx="2" class="yes"/><text x="286.6" y="242" font-size="12" font-weight="700" class="ink">31.5</text>
+</svg>

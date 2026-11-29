@@ -13,16 +13,16 @@
 <meta property="og:locale" content="zh_TW">
 <meta property="og:url" content="https://davidleitw.github.io/fdem/zh-TW/">
 <meta property="og:title" content="fdem：欄位資料擷取模型">
-<meta property="og:description" content="讀一份文件，填出你列的欄位。文件沒寫的欄位回傳 null，並說明原因。">
-<meta property="og:image" content="https://davidleitw.github.io/fdem/images/banner-light.png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="FDEM：讀文件、填有寫的欄位、說明沒寫的欄位">
+<meta property="og:description" content="讀一份文件，填出你列的欄位。模型訓練成文件沒寫的欄位回傳 null，並說明原因。">
+<meta property="og:image" content="https://davidleitw.github.io/fdem/assets/card-zh.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="fdem 讀一份文件，填出你列的欄位。發票摘錄填出 INV-1042 和 3480，due_date 是 null、原因是文件沒寫。">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="fdem：欄位資料擷取模型">
-<meta name="twitter:description" content="讀一份文件，填出你列的欄位。文件沒寫的欄位回傳 null，並說明原因。">
-<meta name="twitter:image" content="https://davidleitw.github.io/fdem/images/banner-light.png">
-<meta name="twitter:image:alt" content="FDEM：讀文件、填有寫的欄位、說明沒寫的欄位">
+<meta name="twitter:description" content="讀一份文件，填出你列的欄位。模型訓練成文件沒寫的欄位回傳 null，並說明原因。">
+<meta name="twitter:image" content="https://davidleitw.github.io/fdem/assets/card-zh.png">
+<meta name="twitter:image:alt" content="fdem 讀一份文件，填出你列的欄位。發票摘錄填出 INV-1042 和 3480，due_date 是 null、原因是文件沒寫。">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
@@ -41,7 +41,7 @@
 <section class="hero" aria-labelledby="title">
   <div class="hero-text">
     <p class="kicker">fdem 0.1.0，Field-level Data Extraction Model<span class="clause">（欄位資料擷取模型）</span></p>
-    <h1 id="title"><span class="clause">讀文件、</span><span class="clause">填有寫的欄位、</span><span class="clause">說明沒寫的欄位</span></h1>
+    <h1 id="title"><span class="clause">讀文件</span><span class="clause">填有寫的欄位</span><span class="clause">說明沒寫的欄位</span></h1>
     <p class="lede">fdem 讀一份文件，填出你列的欄位，例如發票號碼、日期或總金額。文件可以是文字、一張頁面圖片，或 PDF 的某一頁。模型訓練成文件沒寫的欄位回傳空值（null），回應會說明原因。</p>
     <p>fdem 包含兩個模型和一個 Python 套件。模型 fdem-4b、fdem-9b 分別由 Qwen3.5-4B、Qwen3.5-9B fine-tune（再訓練）而來；套件負責組出模型訓練時用的 prompt，並檢查答案。</p>
     <p class="actions"><a class="btn" href="#quick-start">快速開始</a> <a class="btn ghost" href="https://github.com/davidleitw/fdem">GitHub repo</a></p>
@@ -67,12 +67,12 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
 <section class="media" aria-label="影片和請求流程">
   <figure>
     <a class="video" href="https://youtu.be/q3sTG01xD-w">
-      <img src="../images/video-cover.jpg" width="1280" height="720" alt="在 YouTube 觀看 41 秒的英文介紹影片。一份報價單沒寫交貨日，四個模型填了租期的日期，fdem-9b 回傳 null。接著是 benchmark 上文件沒寫卻填了值的次數、全部答對的文件數，以及單張 GPU 的速度。">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/video-cover-dark.webp" width="1280" height="720"><img src="../images/video-cover.jpg" width="1280" height="720" alt="在 YouTube 觀看 41 秒的英文介紹影片。一份報價單沒寫交貨日，四個模型填了租期的日期，fdem-9b 回傳 null。接著是 benchmark 上文件沒寫卻填了值的次數、全部答對的文件數，以及單張 GPU 的速度。"></picture>
     </a>
-    <figcaption>41 秒的英文介紹影片，在 YouTube 上。</figcaption>
+    <figcaption>41 秒的英文介紹影片，在 YouTube 上。圖中算的是文件沒寫卻填了的欄位，每個模型考同一批文件、同樣的欄位，含英文、中文和日文。</figcaption>
   </figure>
   <figure>
-    <img src="../images/flow-zh.svg" width="720" height="496" alt="文件加上 schema（invoice_number 是 text、total_due 是 number、due_date 是 date）交給 fdem-4b 或 fdem-9b。結果是 &quot;INV-1042&quot;、從 NT$3,480 轉成的 3480，以及文件沒寫、回傳 null 的 due_date">
+    <picture><source media="(max-width: 40rem)" srcset="../assets/flow-phone-zh.svg" width="360" height="284"><img src="../images/flow-zh.svg" width="720" height="496" alt="文件加上 schema（invoice_number 是 text、total_due 是 number、due_date 是 date）交給 fdem-4b 或 fdem-9b。結果是 &quot;INV-1042&quot;、從 NT$3,480 轉成的 3480，以及文件沒寫、回傳 null 的 due_date"></picture>
     <figcaption>一個請求的流程：送進文件和 schema，每個欄位回傳一個指定型別的值，或是 null。</figcaption>
   </figure>
 </section>
@@ -83,12 +83,12 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
     <p class="note">以下數字來自兩份 benchmark（附標準答案的測試文件）。「保留的那一半」是 933 份沒拿來訓練的文件，其中英文 343 份；「真實使用情境集」是 198 份商業、法律、政府和網頁文件。「開源模型」指 weights 可以下載、9B 級或更小、我們拿同一批文件考過的模型。</p>
     <ul class="claims">
       <li><h3>文件沒寫的欄位，它很少填值。</h3>
-        <p>文件沒寫、模型卻填了值的欄位數：英文保留文件 218 個裡，fdem-9b 填了 8 個、fdem-4b 填了 7 個，開源模型填了 19 到 119 個。真實使用情境集 389 個裡，fdem 兩個模型各填了 21 個；那裡考過的開源模型，Qwen3.5-9B 填了 67 個、NuExtract3 77 個、Qwen3.5-4B 92 個。保留的日文收據 156 個裡，fdem-9b 填了 6 個、fdem-4b 填了 8 個，開源模型 38 到 107 個（LFM2 1.2B Extract 只填 5 個，但它把 1,077 個有寫的欄位留空了 1,061 個）。</p></li>
+        <p>英文保留文件上，文件沒寫的 218 個欄位裡，fdem-9b 填了 8 個，其他受測的開源模型填了 19 到 119 個。</p></li>
       <li><h3>英文和真實使用情境的文件上，答錯加亂填是開源模型裡最少的。</h3>
-        <p>每 100 個欄位裡的答錯數加上沒寫卻填了的數：英文保留文件上 fdem-9b 0.85、fdem-4b 1.17，接著是 NuExtract3（1.54）和 Qwen3.5-9B（1.67），後者是 fdem-9b 訓練前的 base model。真實使用情境集上 fdem-9b 6.29、fdem-4b 6.62，接著是 Qwen3.5-9B（7.78）。</p></li>
+        <p>每 100 個欄位裡的答錯數加上沒寫卻填了的數：英文保留文件上 fdem-9b 是 0.85，其他開源模型裡最少的 NuExtract3 是 1.54。</p></li>
       <li><h3>同一份欄位清單跑大量文件很快。</h3>
-        <p>這些文件的 prompt 開頭都一樣。fdem 先把這段開頭送一次，vLLM 伺服器（跑模型的程式）之後每份文件都直接重用，這就是 prompt cache。30 張收據文字、一張 RTX 5090、同時 32 個請求、vLLM 開 MTP 推測解碼，只算 vLLM 伺服器本身，不開和開 prompt cache：fdem-4b 每秒從 21.7 份變 32.3 份，fdem-9b 從 6.7 份變 12.3 份。NuExtract3 用同樣的設定從 27.2 份變 31.5 份；fdem-4b 的 prompt 比它長一半，最後一樣快。</p>
-        <a class="chart-link" href="../images/cache-speed-zh.svg"><img class="chart" src="../images/cache-speed-zh.svg" width="720" height="300" alt="同一份欄位清單、30 張收據文字、一張 RTX 5090 上每秒處理的文件數：fdem-9b 不開 cache 6.7、開 cache 12.3；fdem-4b 21.7 和 32.3；NuExtract3 27.2 和 31.5"></a></li>
+        <p>這些文件的 prompt 開頭都一樣，fdem 先把這段開頭送一次，vLLM 伺服器（跑模型的程式）之後直接重用，這就是 prompt cache：30 張收據文字、一張 RTX 5090，fdem-4b 每秒從 21.7 份變 32.3 份。</p>
+        <a class="chart-link" href="../images/cache-speed-zh.svg"><picture><source media="(max-width: 40rem)" srcset="../assets/cache-speed-phone-zh.svg" width="360" height="256"><img src="../images/cache-speed-zh.svg" width="720" height="300" class="chart" alt="同一份欄位清單、30 張收據文字、一張 RTX 5090 上每秒處理的文件數：fdem-9b 不開 cache 6.7、開 cache 12.3；fdem-4b 21.7 和 32.3；NuExtract3 27.2 和 31.5"></picture></a></li>
       <li><h3>答案可以查核。</h3>
         <p>API 會回傳每個找到的值在文字裡的位置（輸入是文字時）、每個空值的原因，以及 confidence（執行環境有回傳 token 機率時）。文件文字裡找不到的值會被拿掉，列在 <code>dropped</code>。</p></li>
     </ul>
@@ -98,12 +98,12 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
 <section class="block" id="results" aria-labelledby="h-results">
   <h2 id="h-results">跟其他模型比</h2>
   <div class="body">
-    <p>每個模型考的都是同一批文件。「沒寫卻填了」算的是文件沒寫、模型卻填了值的欄位；最後一欄是（答錯＋沒寫卻填了）每 100 個欄位的數量。這裡只節錄部分列；所有模型和每份考卷的成績見 <a href="https://github.com/davidleitw/fdem/blob/master/docs/results.zh-TW.md">docs/results.zh-TW.md</a>。</p>
+    <p>每個模型考的都是同一批文件。「沒寫卻填了」算的是文件沒寫、模型卻填了值的欄位；最後一欄（窄螢幕上簡寫成「錯誤／100」）是（答錯＋沒寫卻填了）每 100 個欄位的數量。這裡只節錄部分列；所有模型和每份考卷的成績見<a href="https://github.com/davidleitw/fdem/blob/master/docs/results.zh-TW.md">完整成績</a>。</p>
 
     <h3 class="table-title">英文，保留的那一半 <span>343 份文件；有寫的欄位 2,957 個，沒寫的 218 個</span></h3>
     <div class="scroll" role="region" aria-label="英文保留文件的成績" tabindex="0">
     <table style="--max:39">
-      <thead><tr><th scope="col">模型</th><th scope="col">沒寫卻填了</th><th scope="col">答錯</th><th scope="col">每 100 欄的答錯＋亂填</th></tr></thead>
+      <thead><tr><th scope="col">模型</th><th scope="col">沒寫卻填了</th><th scope="col">答錯</th><th scope="col"><span class="full">每 100 欄的答錯＋亂填</span><span class="brief">錯誤／100</span></th></tr></thead>
       <tbody>
         <tr class="ours"><th scope="row">fdem-9b</th><td><span class="bar" style="--v:8"></span>8 / 218</td><td>19</td><td>0.85</td></tr>
         <tr class="ours"><th scope="row">fdem-4b</th><td><span class="bar" style="--v:7"></span>7 / 218</td><td>30</td><td>1.17</td></tr>
@@ -124,7 +124,7 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
     <h3 class="table-title">真實使用情境集 <span>198 份文件；有寫的欄位 1,757 個，沒寫的 389 個</span></h3>
     <div class="scroll" role="region" aria-label="真實使用情境集的成績" tabindex="0">
     <table style="--max:92">
-      <thead><tr><th scope="col">模型</th><th scope="col">沒寫卻填了</th><th scope="col">答錯</th><th scope="col">每 100 欄的答錯＋亂填</th></tr></thead>
+      <thead><tr><th scope="col">模型</th><th scope="col">沒寫卻填了</th><th scope="col">答錯</th><th scope="col"><span class="full">每 100 欄的答錯＋亂填</span><span class="brief">錯誤／100</span></th></tr></thead>
       <tbody>
         <tr class="ours"><th scope="row">fdem-9b</th><td><span class="bar" style="--v:21"></span>21 / 389</td><td>114</td><td>6.29</td></tr>
         <tr class="ours"><th scope="row">fdem-4b</th><td><span class="bar" style="--v:21"></span>21 / 389</td><td>121</td><td>6.62</td></tr>
@@ -134,7 +134,7 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
       </tbody>
     </table>
     </div>
-    <p class="note">clairic-flash 是 Cloudflare 的線上擷取模型。它的欄位格式表達不了某些欄位，所以沒問它這些欄位；它那一列不能直接跟其他列比，這裡沒列出，完整成績在 <a href="https://github.com/davidleitw/fdem/blob/master/docs/results.zh-TW.md">docs/results.zh-TW.md</a>。</p>
+    <p class="note">clairic-flash 是 Cloudflare 的線上擷取模型。它的欄位格式表達不了某些欄位，所以沒問它這些欄位；它那一列不能直接跟其他列比，這裡沒列出，<a href="https://github.com/davidleitw/fdem/blob/master/docs/results.zh-TW.md">完整成績</a>裡有它。</p>
   </div>
 </section>
 
@@ -142,35 +142,48 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
   <h2 id="h-quick">快速開始</h2>
   <div class="body">
     <p>需要 Python 3.12 以上。PyPI 上的套件名稱會是 <code>fdem-extract</code>（程式裡一樣是 <code>import fdem</code>）；上架之前先從 repo 安裝：</p>
-<pre class="code" tabindex="0" aria-label="安裝"><code>git clone https://github.com/davidleitw/fdem &amp;&amp; cd fdem
+<pre class="code" tabindex="0" aria-label="安裝"><code>git clone https://github.com/davidleitw/fdem
+cd fdem
 pip install .</code></pre>
     <p>Linux 加 NVIDIA 顯示卡，用 vLLM 跑模型。光是 fdem-9b 的 weights 就有 19.3 GB；顯示卡比較小的話，改用 fdem-4b，或下方的 FP8、GGUF、MLX 版本。</p>
 <pre class="code" tabindex="0" aria-label="啟動模型"><code>pip install . vllm==0.33.0
-hf download davidleitw/fdem-9b --local-dir fdem-9b
-MODEL_DIR=fdem-9b ./examples/serve_vllm.sh        # vLLM 在 :8091，fdem 服務在 :8000</code></pre>
+hf download davidleitw/fdem-9b \
+  --local-dir fdem-9b
+# vLLM 在 :8091，fdem 服務在 :8000
+MODEL_DIR=fdem-9b ./examples/serve_vllm.sh</code></pre>
     <p>等它印出 <code>ready:</code> 開頭的那一行，讓它保持執行，在另一個終端機從文件讀出欄位：</p>
 <pre class="code" tabindex="0" aria-label="用 Python 讀欄位"><code>from fdem import Extractor
 
-extractor = Extractor.vllm("fdem-9b")   # 剛才下載的資料夾；模型本身在 vLLM 服務裡跑
+# 剛才下載的資料夾；
+# 模型本身在 vLLM 服務裡跑
+extractor = Extractor.vllm("fdem-9b")
 
-invoice = """Invoice INV-1042 from Acme Trading Ltd.
+invoice = """\
+Invoice INV-1042 from Acme Trading Ltd.
 Invoice date: 2026-04-17
 Total due: NT$3,480"""
 
-result = extractor.extract(
-    state=invoice,                       # 文件的文字
-    fields={                             # 要從文件讀出哪些欄位
-        "invoice_number": {"type": "text"},
-        "invoice_date": {"type": "date"},
-        "total_due": {"type": "number"},
-        "due_date": {"type": "date", "instructions": "Payment due date"},
+fields = {  # 要從文件讀出哪些欄位
+    "invoice_number": {"type": "text"},
+    "invoice_date": {"type": "date"},
+    "total_due": {"type": "number"},
+    "due_date": {
+        "type": "date",
+        "instructions": "Payment due date",
     },
+}
+result = extractor.extract(
+    state=invoice,  # 文件的文字
+    fields=fields,
 )
 print(result["answers"])
 print(result["null_reasons"])</code></pre>
-<pre class="code out" tabindex="0" aria-label="輸出"><code>{'invoice_number': 'INV-1042', 'invoice_date': '2026-04-17', 'total_due': 3480, 'due_date': None}
+<pre class="code out" tabindex="0" aria-label="輸出"><code>{'invoice_number': 'INV-1042',
+ 'invoice_date': '2026-04-17',
+ 'total_due': 3480,
+ 'due_date': None}
 {'due_date': 'not_stated'}</code></pre>
-    <p>用 HTTP 送同一個請求、圖片和 PDF 頁面、同一份欄位清單跑很多文件，以及 llama.cpp、Ollama、LM Studio、MLX 的用法，見 <a href="https://github.com/davidleitw/fdem/blob/master/README.zh-TW.md#快速開始">中文說明</a>、<a href="https://github.com/davidleitw/fdem/blob/master/docs/api.zh-TW.md">docs/api.zh-TW.md</a> 和 <a href="https://github.com/davidleitw/fdem/blob/master/docs/cookbook.zh-TW.md">docs/cookbook.zh-TW.md</a>。</p>
+    <p>用 HTTP 送同一個請求、圖片和 PDF 頁面、同一份欄位清單跑很多文件，以及 llama.cpp、Ollama、LM Studio、MLX 的用法，見<a href="https://github.com/davidleitw/fdem/blob/master/README.zh-TW.md#快速開始">中文說明</a>、<a href="https://github.com/davidleitw/fdem/blob/master/docs/api.zh-TW.md">API 文件</a>和<a href="https://github.com/davidleitw/fdem/blob/master/docs/cookbook.zh-TW.md">使用範例</a>。</p>
   </div>
 </section>
 
@@ -183,19 +196,19 @@ print(result["null_reasons"])</code></pre>
       <div><dt>FP8</dt><dd><a href="https://huggingface.co/davidleitw/fdem-9b-FP8">fdem-9b-FP8</a>、<a href="https://huggingface.co/davidleitw/fdem-4b-FP8">fdem-4b-FP8</a>，給 vLLM 用</dd></div>
       <div><dt>GGUF</dt><dd><a href="https://huggingface.co/davidleitw/fdem-9b-GGUF">fdem-9b-GGUF</a>、<a href="https://huggingface.co/davidleitw/fdem-4b-GGUF">fdem-4b-GGUF</a>，給 llama.cpp、Ollama、LM Studio 用</dd></div>
       <div><dt>MLX</dt><dd><a href="https://huggingface.co/davidleitw/fdem-9b-MLX-4bit">fdem-9b-MLX-4bit</a>、<a href="https://huggingface.co/davidleitw/fdem-4b-MLX-4bit">fdem-4b-MLX-4bit</a>、<a href="https://huggingface.co/davidleitw/fdem-4b-MLX-8bit">fdem-4b-MLX-8bit</a>，給 Apple Silicon 上的 mlx-vlm 用</dd></div>
-      <div><dt>Benchmark</dt><dd>Hugging Face 上的 <a href="https://huggingface.co/datasets/davidleitw/fdem-benchmark">fdem-benchmark</a>；計分程式和每個模型的答案在 <a href="https://github.com/davidleitw/fdem/blob/master/benchmark/README.zh-TW.md">benchmark/</a></dd></div>
-      <div><dt>文件</dt><dd><a href="https://github.com/davidleitw/fdem/blob/master/docs/api.zh-TW.md">docs/api.zh-TW.md</a>（所有請求和回應的欄位）、<a href="https://github.com/davidleitw/fdem/blob/master/docs/results.zh-TW.md">docs/results.zh-TW.md</a>（所有成績表、各版本、速度）、<a href="https://github.com/davidleitw/fdem/blob/master/docs/cookbook.zh-TW.md">docs/cookbook.zh-TW.md</a>（簡短範例）</dd></div>
+      <div><dt>Benchmark</dt><dd>Hugging Face 上的 <a href="https://huggingface.co/datasets/davidleitw/fdem-benchmark">fdem-benchmark</a>；計分程式和每個模型的答案在 <a href="https://github.com/davidleitw/fdem/blob/master/benchmark/README.zh-TW.md">benchmark 資料夾</a></dd></div>
+      <div><dt>文件</dt><dd><a href="https://github.com/davidleitw/fdem/blob/master/docs/api.zh-TW.md">API 文件</a>（所有請求和回應的欄位）、<a href="https://github.com/davidleitw/fdem/blob/master/docs/results.zh-TW.md">完整成績</a>（所有成績表、各版本、速度）、<a href="https://github.com/davidleitw/fdem/blob/master/docs/cookbook.zh-TW.md">使用範例</a>（附指令和輸出的簡短範例）</dd></div>
       <div><dt>程式碼</dt><dd><a href="https://github.com/davidleitw/fdem">github.com/davidleitw/fdem</a></dd></div>
     </dl>
-    <p class="note">每個縮小過的版本都有自己量出來的成績，列在 docs/results.zh-TW.md，不要直接套用 bf16 的成績。</p>
+    <p class="note">每個縮小過的版本都有自己量出來的成績，列在完整成績裡，不要直接套用 bf16 的成績。</p>
   </div>
 </section>
 
 <section class="block" id="licence" aria-labelledby="h-licence">
   <h2 id="h-licence">授權與引用</h2>
   <div class="body">
-    <p>程式碼和模型 weights 都採用 Apache-2.0（<a href="https://github.com/davidleitw/fdem/blob/master/LICENSE">LICENSE</a>），和 Qwen3.5 base model 相同。Benchmark 的文件沿用各自來源的授權，列在 <a href="https://github.com/davidleitw/fdem/blob/master/benchmark/README.zh-TW.md#sources-and-licences">benchmark/README.zh-TW.md</a>。</p>
-<pre class="code" tabindex="0" aria-label="BibTeX" lang="en"><code>@software{lei2026fdem,
+    <p>程式碼和模型 weights 都採用 Apache-2.0（<a href="https://github.com/davidleitw/fdem/blob/master/LICENSE">LICENSE</a>），和 Qwen3.5 base model 相同。Benchmark 的文件沿用各自來源的授權，列在 <a href="https://github.com/davidleitw/fdem/blob/master/benchmark/README.zh-TW.md#sources-and-licences">benchmark 說明</a>。</p>
+<pre class="code cite" tabindex="0" aria-label="BibTeX" lang="en"><code>@software{lei2026fdem,
   author  = {Lei, David},
   title   = {{FDEM}: Field-level Data Extraction Model},
   version = {0.1.0},

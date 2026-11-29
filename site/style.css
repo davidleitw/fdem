@@ -68,6 +68,8 @@ h1 {
 }
 h1:lang(zh-TW) { letter-spacing: 0; line-height: 1.2; font-size: clamp(2.1rem, 7.6vw, 3.9rem); }
 .clause { display: inline-block; }
+h1 .clause { display: block; }
+picture { display: block; }
 .lede { font-size: 1.15rem; color: var(--ink); margin: 0 0 1rem; max-width: 36em; }
 .hero-text p { max-width: 38em; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
@@ -176,12 +178,20 @@ tbody tr:last-child > * { border-bottom: 0; }
   width: calc(var(--v) / var(--max) * clamp(2.25rem, 10vw, 7rem)); background: var(--muted-bar);
 }
 .ours .bar { background: var(--accent); }
+.brief { display: none; }
+@media (max-width: 39.99rem) { .full { display: none; } .brief { display: inline; } }
 
 /* Code */
 pre.code {
-  margin: 0 0 1.25rem; padding: 1rem 1.1rem; overflow-x: auto; line-height: 1.55;
-  background: var(--paper); color: var(--ink); border: 1.5px solid var(--rule); border-radius: 10px; font-size: .84rem;
+  margin: 0 0 1.25rem; padding: .9rem .75rem; overflow-x: auto; line-height: 1.55;
+  color: var(--ink); border: 1.5px solid var(--rule); border-radius: 10px; font-size: .75rem;
+  /* Scroll cue: a shade on the right edge while a line runs past it; the local layer covers it at the end. */
+  background:
+    linear-gradient(to left, var(--paper) 45%, transparent) right / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, color-mix(in srgb, var(--line) 55%, transparent), transparent) right / 1.5rem 100% no-repeat scroll,
+    var(--paper);
 }
+@media (min-width: 40rem) { pre.code { padding: 1rem 1.1rem; font-size: .84rem; } }
 pre.code.out { border-style: dashed; }
 pre.code code { font-size: inherit; }
 
@@ -196,3 +206,6 @@ pre.code code { font-size: inherit; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding: 2rem 0 3rem; border-top: 1.5px solid var(--rule); font-size: .9rem; }
 .foot p { margin: 0; }
 .foot-links { display: flex; gap: 1.25rem; }
+
+/* The citation wraps on narrow screens instead of scrolling; the copied text is unchanged. */
+@media (max-width: 40rem) { pre.code.cite { white-space: pre-wrap; overflow-wrap: anywhere; } }

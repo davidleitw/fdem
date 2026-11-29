@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- Dark version of docs/images/video-cover.jpg, rendered to site/assets/video-cover-dark.webp (1280x720).
+     Same content as the light cover. Made-up values (filled empty fields) summed over the English held-back,
+     Japanese held-back and real-usage sets (docs/results.md): fdem-9b 8+6+21=35, fdem-4b 7+8+21=36,
+     Qwen3.5-9B 33+88+67=188, Qwen3.5-4B 39+61+92=192, NuExtract3 19+107+77=203; 933+198=1,131 documents. -->
+<html lang="en"><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1280px;height:720px;background:#0D1727;color:#F0F5FF;font-family:-apple-system, "SF Pro Display", "Segoe UI", Helvetica, Arial, "PingFang TC", sans-serif;overflow:hidden}
+h1{position:absolute;left:64px;top:56px;margin:0;font-size:58px;font-weight:800;letter-spacing:-.03em}
+.sub{position:absolute;left:64px;top:134px;font-size:25px;color:#C0D2EB}
+.chart{position:absolute;left:64px;top:212px;width:1120px}
+.row{display:flex;align-items:center;height:36px;margin-bottom:34px}
+.row.gap{margin-top:52px}
+.name{width:248px;font-size:25px;font-weight:700}
+.bar{height:36px;border-radius:5px;background:#5B6F8F}
+.ours .bar{background:#7FB2F7}
+.v{margin-left:14px;font-size:33px;font-weight:800}
+.axis{position:absolute;left:311px;top:200px;width:2px;height:352px;background:#3A5478}
+.play{position:absolute;left:816px;top:208px;width:128px;height:128px;border-radius:50%;background:#F0F5FF;box-shadow:0 0 0 10px rgba(240,245,255,.14)}
+.play::after{content:"";position:absolute;left:48px;top:34px;border-style:solid;border-width:30px 0 30px 48px;border-color:transparent transparent transparent #0D1727}
+.foot{position:absolute;left:64px;top:648px;padding:6px 10px;border-radius:6px;background:#172841;color:#C0D2EB;font-size:19px}
+</style></head><body>
+<h1>5× fewer made-up answers</h1>
+<div class="sub">Values for fields the document doesn't contain</div>
+<div class="axis"></div>
+<div class="chart">
+<div class="row ours"><div class="name">fdem-9b</div><div class="bar" style="width:132px"></div><div class="v">35</div></div>
+<div class="row ours"><div class="name">fdem-4b</div><div class="bar" style="width:136px"></div><div class="v">36</div></div>
+<div class="row gap"><div class="name">Qwen3.5-9B</div><div class="bar" style="width:709px"></div><div class="v">188</div></div>
+<div class="row"><div class="name">Qwen3.5-4B</div><div class="bar" style="width:724px"></div><div class="v">192</div></div>
+<div class="row"><div class="name">NuExtract3</div><div class="bar" style="width:766px"></div><div class="v">203</div></div>
+</div>
+<div class="play" aria-label="Play"></div>
+<div class="foot">Same 1,131 documents and fields for every model · English, Chinese, Japanese</div>
+</body></html>

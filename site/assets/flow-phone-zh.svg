@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="284" viewBox="0 0 360 284" role="img" aria-labelledby="title desc" xml:lang="zh-TW">
+  <title id="title">文件、schema 和結果</title>
+  <desc id="desc">文件加上 schema（invoice_number 是 text、total_due 是 number、due_date 是 date）交給 fdem-4b 或 fdem-9b。結果是 "INV-1042"、從 NT$3,480 轉成的 3480，以及文件沒寫、回傳 null 的 due_date。</desc>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .bg { fill: #EAF0F7; } .paper { fill: #FFFFFF; stroke: #647FA6; stroke-width: 1.25; } .card { fill: #FFFFFF; }
+    .ink { fill: #0B172A; } .body { fill: #354E6E; } .accent { fill: #1C519F; }
+    .chip { fill: #DCE8F8; stroke: #1C519F; stroke-width: 1.25; } .rule { fill: #647FA6; }
+    .model { fill: #1C519F; } .on-model { fill: #FFFFFF; }
+    .arrow { fill: none; stroke: #3563A1; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .dash { fill: none; stroke: #1C519F; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .no { fill: #EB6834; } .yes { fill: #2A78D6; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0D1727; } .paper { fill: #111F34; stroke: #6485AE; } .card { fill: #111F34; }
+      .ink { fill: #F0F5FF; } .body { fill: #C0D2EB; } .accent { fill: #91C0FF; }
+      .chip { fill: #1D3658; stroke: #83B5FC; } .rule { fill: #6485AE; }
+      .model { fill: #214F91; } .arrow { stroke: #83B5FC; } .dash { stroke: #83B5FC; }
+      .no { fill: #D95926; } .yes { fill: #3987E5; }
+    }
+  </style>
+  <rect width="360" height="284" rx="14" class="bg"/>
+  <path class="paper" d="M12 12H150L166 28V118H12Z"/>
+  <path class="rule" d="M150 12V28H166Z" opacity=".35"/>
+  <text x="24" y="36" font-size="15" font-weight="700" class="ink">文件</text>
+  <rect x="22" y="46" width="104" height="24" rx="6" class="chip"/>
+  <text x="74" y="63" font-size="13" font-weight="700" text-anchor="middle" class="mono accent">INV-1042</text>
+  <rect x="24" y="78" width="128" height="6" rx="3" class="rule"/>
+  <rect x="22" y="90" width="104" height="24" rx="6" class="chip"/>
+  <text x="74" y="107" font-size="13" font-weight="700" text-anchor="middle" class="mono accent">NT$3,480</text>
+
+  <rect x="178" y="12" width="170" height="106" rx="10" class="paper"/>
+  <text x="190" y="36" font-size="15" font-weight="700" class="ink">Schema</text>
+  <text x="190" y="61" font-size="12.5" class="mono accent">invoice_number</text><text x="338" y="61" font-size="11.5" text-anchor="end" class="body">text</text>
+  <text x="190" y="83" font-size="12.5" class="mono accent">total_due</text><text x="338" y="83" font-size="11.5" text-anchor="end" class="body">number</text>
+  <text x="190" y="105" font-size="12.5" class="mono accent">due_date</text><text x="338" y="105" font-size="11.5" text-anchor="end" class="body">date</text>
+
+  <g aria-hidden="true">
+    <path class="arrow" d="M89 118V128H263V118"/>
+    <path class="arrow" d="M180 128V136m-5-5 5 5 5-5"/>
+    <path class="arrow" d="M180 166V176m-5-5 5 5 5-5"/>
+  </g>
+  <rect x="100" y="138" width="160" height="28" rx="14" class="model"/>
+  <text x="180" y="157" font-size="13" font-weight="700" text-anchor="middle" class="on-model">fdem-4b · fdem-9b</text>
+
+  <rect x="12" y="180" width="336" height="92" rx="10" class="paper"/>
+  <text x="24" y="201" font-size="15" font-weight="700" class="ink">結果</text>
+  <text x="24" y="222" font-size="12.5" class="mono accent">invoice_number</text><text x="150" y="222" font-size="13" font-weight="700" class="mono ink">"INV-1042"</text>
+  <text x="24" y="242" font-size="12.5" class="mono accent">total_due</text><text x="150" y="242" font-size="13" font-weight="700" class="mono ink">3480</text>
+  <text x="24" y="263" font-size="12.5" class="mono accent">due_date</text><text x="150" y="264" font-size="15" font-weight="700" class="mono ink">null</text>
+  <rect x="196" y="246" width="140" height="25" rx="12.5" class="dash"/>
+  <text x="266" y="264" font-size="15" font-weight="700" text-anchor="middle" class="accent">文件沒寫</text>
+</svg>

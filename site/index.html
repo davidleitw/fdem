@@ -13,16 +13,16 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://davidleitw.github.io/fdem/">
 <meta property="og:title" content="fdem: Field-level Data Extraction Model">
-<meta property="og:description" content="Reads one document and fills in the fields you list. Fields the document does not state come back as null, with the reason.">
-<meta property="og:image" content="https://davidleitw.github.io/fdem/images/banner-light.png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="FDEM: read the page, fill what's there, say what isn't">
+<meta property="og:description" content="Reads one document and fills in the fields you list. Trained to return null for a field the document does not state, with the reason.">
+<meta property="og:image" content="https://davidleitw.github.io/fdem/assets/card-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="fdem reads one document and fills in the fields you list. An invoice excerpt with INV-1042 and 3480 filled in and due_date null, not stated.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="fdem: Field-level Data Extraction Model">
-<meta name="twitter:description" content="Reads one document and fills in the fields you list. Fields the document does not state come back as null, with the reason.">
-<meta name="twitter:image" content="https://davidleitw.github.io/fdem/images/banner-light.png">
-<meta name="twitter:image:alt" content="FDEM: read the page, fill what's there, say what isn't">
+<meta name="twitter:description" content="Reads one document and fills in the fields you list. Trained to return null for a field the document does not state, with the reason.">
+<meta name="twitter:image" content="https://davidleitw.github.io/fdem/assets/card-en.png">
+<meta name="twitter:image:alt" content="fdem reads one document and fills in the fields you list. An invoice excerpt with INV-1042 and 3480 filled in and due_date null, not stated.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -67,12 +67,12 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
 <section class="media" aria-label="Video and request flow">
   <figure>
     <a class="video" href="https://youtu.be/q3sTG01xD-w">
-      <img src="images/video-cover.jpg" width="1280" height="720" alt="Watch the 41-second introduction on YouTube. A quote never gives a delivery date: four models fill in a rental date and fdem-9b returns null. Then the counts of made-up values and fully right documents on the benchmark, and the speed on one GPU.">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="assets/video-cover-dark.webp" width="1280" height="720"><img src="images/video-cover.jpg" width="1280" height="720" alt="Watch the 41-second introduction on YouTube. A quote never gives a delivery date: four models fill in a rental date and fdem-9b returns null. Then the counts of made-up values and fully right documents on the benchmark, and the speed on one GPU."></picture>
     </a>
-    <figcaption>The 41-second introduction, on YouTube.</figcaption>
+    <figcaption>The 41-second introduction, on YouTube. The chart counts filled empty fields, every model on the same documents and fields, in English, Chinese and Japanese.</figcaption>
   </figure>
   <figure>
-    <img src="images/flow.svg" width="720" height="496" alt="A document and a schema (invoice_number as text, total_due as number, due_date as date) go into fdem-4b or fdem-9b. The result holds &quot;INV-1042&quot;, 3480 read from NT$3,480, and null for due_date because the document does not state it">
+    <picture><source media="(max-width: 40rem)" srcset="assets/flow-phone.svg" width="360" height="284"><img src="images/flow.svg" width="720" height="496" alt="A document and a schema (invoice_number as text, total_due as number, due_date as date) go into fdem-4b or fdem-9b. The result holds &quot;INV-1042&quot;, 3480 read from NT$3,480, and null for due_date because the document does not state it"></picture>
     <figcaption>How a request flows: a document and a schema go in; each field comes back as a value of its type, or as null.</figcaption>
   </figure>
 </section>
@@ -83,12 +83,12 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
     <p class="note">The numbers come from two benchmark sets (test documents with expected answers). The held-back half is 933 documents kept out of training, 343 of them English. The real-usage set is 198 business, legal, government and web documents. &ldquo;Open models&rdquo; means 9B-class or smaller models with downloadable weights that we ran on the same documents.</p>
     <ul class="claims">
       <li><h3>It rarely fills a field the document does not state.</h3>
-        <p>Fields the document leaves empty that a model filled anyway: on the English held-back documents, 8 (fdem-9b) and 7 (fdem-4b) of 218, against 19 to 119 for the open models. On the real-usage set, 21 of 389 for both, against 67 (Qwen3.5-9B), 77 (NuExtract3) and 92 (Qwen3.5-4B), the open models run there. On Japanese held-back receipts, 6 (fdem-9b) and 8 (fdem-4b) of 156, against 38 to 107 (LFM2 1.2B Extract fills 5, but leaves 1,061 of the 1,077 stated fields blank).</p></li>
+        <p>On the English held-back documents, fdem-9b filled 8 of the 218 fields the document leaves empty, against 19 to 119 for the other open models tested.</p></li>
       <li><h3>Fewest wrong or invented values among the open models on English and real-usage documents.</h3>
-        <p>Wrong answers plus filled empty fields, per 100 fields: on the English held-back documents fdem-9b 0.85 and fdem-4b 1.17, then NuExtract3 at 1.54 and Qwen3.5-9B, the base model fdem-9b was trained from, at 1.67. On the real-usage set fdem-9b 6.29 and fdem-4b 6.62, then Qwen3.5-9B at 7.78.</p></li>
+        <p>Wrong answers plus filled empty fields, per 100 fields, on the English held-back documents: fdem-9b 0.85, against 1.54 for NuExtract3, the lowest of the other open models.</p></li>
       <li><h3>Fast when many documents share one field list.</h3>
-        <p>Their prompts start the same way, so fdem sends that start once and the vLLM server (the program that runs the model) reuses it for every document. This reuse is the prompt cache. On 30 receipts as text, one RTX 5090, 32 requests in flight and vLLM&rsquo;s MTP speculative decoding on, the vLLM server alone without and with the prompt cache: fdem-4b 21.7 &rarr; 32.3 documents per second, fdem-9b 6.7 &rarr; 12.3. NuExtract3 under the same setup goes from 27.2 to 31.5, so fdem-4b ends up as fast even though its prompt is 1.5 times as long.</p>
-        <a class="chart-link" href="images/cache-speed.svg"><img class="chart" src="images/cache-speed.svg" width="720" height="300" alt="Documents per second on 30 receipts as text with one field list, one RTX 5090: fdem-9b 6.7 without the cache and 12.3 with it; fdem-4b 21.7 and 32.3; NuExtract3 27.2 and 31.5"></a></li>
+        <p>fdem sends the start that all their prompts share once, and the vLLM server (the program that runs the model) reuses it, which is the prompt cache: on 30 receipts as text on one RTX 5090, fdem-4b goes from 21.7 to 32.3 documents per second.</p>
+        <a class="chart-link" href="images/cache-speed.svg"><picture><source media="(max-width: 40rem)" srcset="assets/cache-speed-phone.svg" width="360" height="256"><img src="images/cache-speed.svg" width="720" height="300" class="chart" alt="Documents per second on 30 receipts as text with one field list, one RTX 5090: fdem-9b 6.7 without the cache and 12.3 with it; fdem-4b 21.7 and 32.3; NuExtract3 27.2 and 31.5"></picture></a></li>
       <li><h3>Answers you can check.</h3>
         <p>The API returns the position in the text of each value it finds (for text input), a reason for each null, and a confidence score (when the runtime returns token probabilities). A value that does not appear in the document text is removed and listed under <code>dropped</code>.</p></li>
     </ul>
@@ -98,12 +98,12 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
 <section class="block" id="results" aria-labelledby="h-results">
   <h2 id="h-results">Against other models</h2>
   <div class="body">
-    <p>Every model answered the same benchmark documents. &ldquo;Filled empty fields&rdquo; counts fields the document leaves empty that the model filled anyway. The last column is (Wrong + Filled empty fields) per 100 fields. Selected rows; every model and every set: <a href="https://github.com/davidleitw/fdem/blob/master/docs/results.md">docs/results.md</a>.</p>
+    <p>Every model answered the same benchmark documents. &ldquo;Filled empty fields&rdquo; counts fields the document leaves empty that the model filled anyway. The last column, shortened to Errors / 100 on narrow screens, is (Wrong + Filled empty fields) per 100 fields. Selected rows; every model and every set: <a href="https://github.com/davidleitw/fdem/blob/master/docs/results.md">docs/results.md</a>.</p>
 
     <h3 class="table-title">English, held-back half <span>343 documents; 2,957 stated fields, 218 empty</span></h3>
     <div class="scroll" role="region" aria-label="English held-back results" tabindex="0">
     <table style="--max:39">
-      <thead><tr><th scope="col">Model</th><th scope="col">Filled empty fields</th><th scope="col">Wrong</th><th scope="col">Wrong + filled per 100</th></tr></thead>
+      <thead><tr><th scope="col">Model</th><th scope="col">Filled empty fields</th><th scope="col">Wrong</th><th scope="col"><span class="full">Wrong + filled per 100</span><span class="brief">Errors / 100</span></th></tr></thead>
       <tbody>
         <tr class="ours"><th scope="row">fdem-9b</th><td><span class="bar" style="--v:8"></span>8 / 218</td><td>19</td><td>0.85</td></tr>
         <tr class="ours"><th scope="row">fdem-4b</th><td><span class="bar" style="--v:7"></span>7 / 218</td><td>30</td><td>1.17</td></tr>
@@ -124,7 +124,7 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
     <h3 class="table-title">Real-usage set <span>198 documents; 1,757 stated fields, 389 empty</span></h3>
     <div class="scroll" role="region" aria-label="Real-usage results" tabindex="0">
     <table style="--max:92">
-      <thead><tr><th scope="col">Model</th><th scope="col">Filled empty fields</th><th scope="col">Wrong</th><th scope="col">Wrong + filled per 100</th></tr></thead>
+      <thead><tr><th scope="col">Model</th><th scope="col">Filled empty fields</th><th scope="col">Wrong</th><th scope="col"><span class="full">Wrong + filled per 100</span><span class="brief">Errors / 100</span></th></tr></thead>
       <tbody>
         <tr class="ours"><th scope="row">fdem-9b</th><td><span class="bar" style="--v:21"></span>21 / 389</td><td>114</td><td>6.29</td></tr>
         <tr class="ours"><th scope="row">fdem-4b</th><td><span class="bar" style="--v:21"></span>21 / 389</td><td>121</td><td>6.62</td></tr>
@@ -142,33 +142,46 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
   <h2 id="h-quick">Quick start</h2>
   <div class="body">
     <p>You need Python 3.12 or later. The package goes on PyPI as <code>fdem-extract</code> (you still <code>import fdem</code>); until it is published, install from the repository:</p>
-<pre class="code" tabindex="0" aria-label="Install"><code>git clone https://github.com/davidleitw/fdem &amp;&amp; cd fdem
+<pre class="code" tabindex="0" aria-label="Install"><code>git clone https://github.com/davidleitw/fdem
+cd fdem
 pip install .</code></pre>
     <p>On Linux with an NVIDIA GPU, run the model with vLLM. fdem-9b&rsquo;s weights alone take 19.3 GB; on a smaller GPU use fdem-4b or an FP8, GGUF or MLX copy (below).</p>
 <pre class="code" tabindex="0" aria-label="Start the model"><code>pip install . vllm==0.33.0
-hf download davidleitw/fdem-9b --local-dir fdem-9b
-MODEL_DIR=fdem-9b ./examples/serve_vllm.sh        # vLLM on :8091, the fdem API on :8000</code></pre>
+hf download davidleitw/fdem-9b \
+  --local-dir fdem-9b
+# vLLM on :8091, the fdem API on :8000
+MODEL_DIR=fdem-9b ./examples/serve_vllm.sh</code></pre>
     <p>When it prints a line starting with <code>ready:</code>, leave it running and read fields from a document in a second terminal:</p>
 <pre class="code" tabindex="0" aria-label="Read fields in Python"><code>from fdem import Extractor
 
-extractor = Extractor.vllm("fdem-9b")   # the folder you downloaded; the model itself runs in the vLLM server
+# the folder you downloaded; the model
+# itself runs in the vLLM server
+extractor = Extractor.vllm("fdem-9b")
 
-invoice = """Invoice INV-1042 from Acme Trading Ltd.
+invoice = """\
+Invoice INV-1042 from Acme Trading Ltd.
 Invoice date: 2026-04-17
 Total due: NT$3,480"""
 
-result = extractor.extract(
-    state=invoice,                       # the document text
-    fields={                             # what to read from it
-        "invoice_number": {"type": "text"},
-        "invoice_date": {"type": "date"},
-        "total_due": {"type": "number"},
-        "due_date": {"type": "date", "instructions": "Payment due date"},
+fields = {  # what to read from it
+    "invoice_number": {"type": "text"},
+    "invoice_date": {"type": "date"},
+    "total_due": {"type": "number"},
+    "due_date": {
+        "type": "date",
+        "instructions": "Payment due date",
     },
+}
+result = extractor.extract(
+    state=invoice,  # the document text
+    fields=fields,
 )
 print(result["answers"])
 print(result["null_reasons"])</code></pre>
-<pre class="code out" tabindex="0" aria-label="Output"><code>{'invoice_number': 'INV-1042', 'invoice_date': '2026-04-17', 'total_due': 3480, 'due_date': None}
+<pre class="code out" tabindex="0" aria-label="Output"><code>{'invoice_number': 'INV-1042',
+ 'invoice_date': '2026-04-17',
+ 'total_due': 3480,
+ 'due_date': None}
 {'due_date': 'not_stated'}</code></pre>
     <p>The same request over HTTP, page images, PDF pages, many documents with one field list, and llama.cpp, Ollama, LM Studio or MLX: <a href="https://github.com/davidleitw/fdem#quick-start">the README</a>, <a href="https://github.com/davidleitw/fdem/blob/master/docs/api.md">docs/api.md</a> and <a href="https://github.com/davidleitw/fdem/blob/master/docs/cookbook.md">docs/cookbook.md</a>.</p>
   </div>
@@ -195,7 +208,7 @@ print(result["null_reasons"])</code></pre>
   <h2 id="h-licence">Licence and citation</h2>
   <div class="body">
     <p>Code and model weights are under Apache-2.0 (<a href="https://github.com/davidleitw/fdem/blob/master/LICENSE">LICENSE</a>), the licence of the Qwen3.5 base models. The benchmark documents keep their sources&rsquo; licences, listed in <a href="https://github.com/davidleitw/fdem/blob/master/benchmark/README.md#sources-and-licences">benchmark/README.md</a>.</p>
-<pre class="code" tabindex="0" aria-label="BibTeX"><code>@software{lei2026fdem,
+<pre class="code cite" tabindex="0" aria-label="BibTeX"><code>@software{lei2026fdem,
   author  = {Lei, David},
   title   = {{FDEM}: Field-level Data Extraction Model},
   version = {0.1.0},

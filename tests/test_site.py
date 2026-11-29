@@ -7,7 +7,18 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = [("site/index.html", "README.md"), ("site/zh-TW/index.html", "README.zh-TW.md")]
+PAGES = [
+    ("site/index.html", "README.md"),
+    ("site/zh-TW/index.html", "README.zh-TW.md"),
+    ("site/assets/flow-phone.svg", "README.md"),
+    ("site/assets/flow-phone-zh.svg", "README.zh-TW.md"),
+    ("site/assets/cache-speed-phone.svg", "README.md"),
+    ("site/assets/cache-speed-phone-zh.svg", "README.zh-TW.md"),
+    ("site/assets/src/card-en.html", "README.md"),
+    ("site/assets/src/card-zh.html", "README.zh-TW.md"),
+]
+# site/assets/src/video-cover-dark.html is left out: it repeats docs/images/video-cover.jpg,
+# whose totals are sums of docs/results.md rows (the sums are written in that file).
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 
