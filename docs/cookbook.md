@@ -10,6 +10,7 @@ Start the API with vLLM (Linux, NVIDIA GPU) unless a recipe says otherwise:
 pip install . vllm==0.33.0
 hf download davidleitw/fdem-9b --local-dir fdem-9b
 MODEL_DIR=fdem-9b ./examples/serve_vllm.sh        # vLLM on :8091, the fdem API on :8000
+# leave it running; once it prints a line starting with ready:, run the recipes in a second terminal
 ```
 
 ## Invoice text with line items
@@ -163,12 +164,13 @@ hf download davidleitw/fdem-4b --exclude "*.safetensors" --local-dir fdem-4b
 hf download davidleitw/fdem-4b-GGUF --local-dir fdem-4b-gguf
 llama-server -m fdem-4b-gguf/fdem-4b-Q4_K_M.gguf --mmproj fdem-4b-gguf/mmproj-fdem-4b-bf16.gguf \
   -c 16384 --jinja --port 8080
+# in a second terminal, once the server is up:
 fdem-serve --model fdem-4b --backend chat --server-kind llama-server --server-url http://127.0.0.1:8080/v1
 ```
 
 Use `fdem-4b-Q8_0.gguf` instead for the 8-bit file; for the 9B, replace `4b` with `9b` everywhere.
 
-**Ollama**, with the Q4_K_M Modelfile (in the GGUF repository, and in `examples/ollama/` as `Modelfile.fdem-4b` and `Modelfile.fdem-9b`):
+**Ollama**, with the Q4_K_M Modelfile (in the GGUF repository, and in `examples/ollama/` as `Modelfile.fdem-4b` and `Modelfile.fdem-9b`), with the Ollama app or `ollama serve` running:
 
 ```bash
 ollama create fdem-4b -f fdem-4b-gguf/Modelfile.fdem-4b
@@ -202,6 +204,7 @@ On Apple Silicon, mlx-vlm serves the MLX variants (`fdem-4b-MLX-4bit`, `fdem-4b-
 pip install mlx-vlm==0.7.9
 hf download davidleitw/fdem-4b --exclude "*.safetensors" --local-dir fdem-4b
 python -m mlx_vlm.server --model davidleitw/fdem-4b-MLX-4bit --port 8080
+# in a second terminal, once the server is up:
 fdem-serve --model fdem-4b --backend chat --server-kind mlx_vlm --server-url http://127.0.0.1:8080/v1
 ```
 

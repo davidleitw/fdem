@@ -23,16 +23,16 @@ First public release.
 
 - `Extractor` with three backends: vLLM, Transformers (in-process, one request at a time), and a generic OpenAI-compatible chat backend for llama-server, Ollama, LM Studio and mlx-vlm. fdem builds the trained prompt and checks the answers on every backend.
 - `extract_many(fields, documents)`: one field list over many documents, in input order, with per-document errors; with vLLM up to 32 at once by default.
-- Prompt-cache priming with vLLM: the first text request with a new field list sends the shared start of its prompt alone (1 output token), so later requests with that field list reuse it, through `extract()`, `extract_many()` and the HTTP API. `examples/serve_vllm.sh` adds the two vLLM flags this needs (`--prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint`). On 30 receipts as text on one RTX 5090, the vLLM server alone without and with the cache: fdem-4b 21.7 → 32.3 documents per second, fdem-9b 6.7 → 12.3.
+- Prompt-cache priming with vLLM: the first text request with a new field list sends the shared start of its prompt alone (1 output token), so later requests with that field list reuse it, through `extract()`, `extract_many()` and the HTTP API. `examples/serve_vllm.sh` adds the two vLLM flags this needs (`--prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint`). On 30 receipts as text on one RTX 5090, 32 requests in flight with MTP speculative decoding on, the vLLM server alone without and with the cache: fdem-4b 21.7 → 32.3 documents per second, fdem-9b 6.7 → 12.3.
 - `fields_from_json_schema` and `fields_from_pydantic`: build a field list from a JSON Schema or a Pydantic v2 model, including nullable fields.
 - Public API type hints with a `py.typed` marker.
 - HTTP server `fdem-serve` with `POST /v1/extract` and `GET /v1/health`, described in `docs/openapi.yaml`. Inputs: text, a page image, or one PDF page (text layer, rendered image, or both).
-- Each answer comes with character offsets in the text, a reason for each null, and a confidence score.
+- Each null comes with a reason; for text input each value comes with its character offsets in the text, and with a confidence score when the runtime returns token probabilities.
 
 ### Benchmark
 
 - Held-back half: 933 documents (English, Traditional Chinese DRCD, Japanese JaWildText), 313 as page images, answers of 15 models.
-- Real-usage set: 198 business, legal, government and web documents in English and Chinese, 25 as page images, answers of 6 models, 39 gold fixes with a blind review of the changed cells.
+- Real-usage set: 198 business, legal, government and web documents in English and Chinese, 25 as page images, answers of 6 models, 39 gold changes (6 corrected answers and 33 fields dropped from scoring) with a blind review of the changed cells.
 - The scorer reads `skipped_fields` (fields a model was not asked) and counts a fill of an empty field as kept empty when its verdict is `gold_questionable`.
 - Page images (622) ship as `fdem-benchmark-images.zip` on the GitHub release, with checksums in `benchmark/images.sha256`.
 

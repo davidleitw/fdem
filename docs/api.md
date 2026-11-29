@@ -23,7 +23,7 @@ Start the model as in the [quick start](../README.md#quick-start). `examples/ser
 - `reference_date` (optional): the document's date, used to resolve "tomorrow" or "5 Aug".
 - `min_confidence` (optional): fields whose confidence is below it come back null.
 
-Limits: 20 fields, 200,000 characters of text, 24 MiB per image or PDF, 16,384 tokens per request (prompt plus answer). Field names must be English; the document and the answers can be in any language.
+Limits: 20 fields, 200,000 characters of text, 24 MiB per image or PDF, 16,384 tokens per request (prompt plus answer). Over HTTP, a request without an image or PDF is also capped at 200,000 bytes of JSON body, so Chinese or Japanese text sent as UTF-8 reaches the cap at roughly 66,000 characters (fewer if the client writes non-ASCII characters as `\uXXXX` escapes). Field names must be English; the document and the answers can be in any language.
 
 ## Response
 
@@ -158,9 +158,9 @@ On Qwen3.5-based models this takes three things. `examples/serve_vllm.sh` and th
 
 ![Median prompt tokens on the English receipts as text: fdem-4b's shared start is 449 of 749 tokens and ends before 576, where vLLM saves the state with prefix caching alone, so nothing is reused that way; fdem-9b's is 1,025 of 1,515 and passes 576, so prefix caching alone reuses 576 tokens. With the two flags and one priming request, the state is saved at the end of each shared start.](images/cache-resume.svg)
 
-On 30 receipts as text with one field list, one RTX 5090, documents per second on the vLLM server alone went from 21.7 to 32.3 for fdem-4b and from 6.7 to 12.3 for fdem-9b. Every batch and model, with NuExtract3 under the same setup: [results.md](results.md#one-field-list-over-many-documents).
+On 30 receipts as text with one field list, one RTX 5090, 32 requests in flight and MTP speculative decoding on, documents per second on the vLLM server alone went from 21.7 to 32.3 for fdem-4b and from 6.7 to 12.3 for fdem-9b. Every batch and model, with NuExtract3 under the same setup: [results.md](results.md#one-field-list-over-many-documents).
 
-The gain comes when requests overlap, as in `extract_many` or concurrent HTTP requests. Through `extract_many`, the priming request took fdem-4b from 20.4 to 27.5 documents per second on the English receipts. Requests sent one at a time do not speed up.
+The gain comes when requests overlap, as in `extract_many` or concurrent HTTP requests. Through `extract_many`, the priming request took fdem-4b from 20.4 to 27.5 documents per second on the English receipts. Requests sent one at a time do not speed up: with priming, fdem-4b's got about 15% slower.
 
 If you start vLLM with your own command, add the flags of steps 1 and 2 (and `--enable-prompt-tokens-details`, which fills `usage.cached_tokens`). Without them the priming request still goes out, once per field list, but short field lists reuse nothing. If you only ever send one request at a time, leave the flags out.
 

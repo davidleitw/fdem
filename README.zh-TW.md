@@ -2,7 +2,7 @@
 
 [English](README.md) | **中文說明**
 
-**fdem（Field-level Data Extraction Model，欄位資料擷取模型）** 讀一份文件，填出你列的欄位，例如發票號碼、日期或總金額。文件可以是文字、一張頁面圖片，或 PDF 的某一頁。每個欄位回傳一個值，型別照你指定的，例如數字或日期。文件沒寫的欄位回傳空值（null），並說明原因。每個值也會附上它在文字裡的位置和 confidence。fdem 包含兩個模型和一個 Python 套件。模型 fdem-4b、fdem-9b 分別由 Qwen3.5-4B、Qwen3.5-9B fine-tune（再訓練）而來；套件負責組出模型訓練時用的 prompt，並檢查答案。
+**fdem（Field-level Data Extraction Model，欄位資料擷取模型）** 讀一份文件，填出你列的欄位，例如發票號碼、日期或總金額。文件可以是文字、一張頁面圖片，或 PDF 的某一頁。每個欄位回傳一個值，型別照你指定的，例如數字或日期。模型訓練成文件沒寫的欄位回傳空值（null），回應會說明原因。輸入是文字時，每個值也會附上它在文字裡的位置；執行環境有回傳 token 機率時，還會附上 confidence。fdem 包含兩個模型和一個 Python 套件。模型 fdem-4b、fdem-9b 分別由 Qwen3.5-4B、Qwen3.5-9B fine-tune（再訓練）而來；套件負責組出模型訓練時用的 prompt，並檢查答案。
 
 模型：[fdem-4b](https://huggingface.co/davidleitw/fdem-4b)、[fdem-9b](https://huggingface.co/davidleitw/fdem-9b)。Benchmark：[fdem-benchmark](https://huggingface.co/datasets/davidleitw/fdem-benchmark)。
 
@@ -12,12 +12,12 @@
 
 ## 擅長什麼
 
-以下數字來自兩份 benchmark（附標準答案的測試文件，見後文）。「保留的那一半」是 933 份沒拿來訓練的文件，其中英文 343 份；「真實使用情境集」是 198 份商業、法律、政府和網頁文件。「開源模型」指 weights 可以下載、參數 9B 以下、我們拿同一批文件考過的模型。
+以下數字來自兩份 benchmark（附標準答案的測試文件，見後文）。「保留的那一半」是 933 份沒拿來訓練的文件，其中英文 343 份；「真實使用情境集」是 198 份商業、法律、政府和網頁文件。「開源模型」指 weights 可以下載、9B 級或更小、我們拿同一批文件考過的模型。
 
-- **文件沒寫的欄位，它會留空。** 文件沒寫、模型卻填了值的欄位數：英文保留文件 218 個裡，fdem-9b 填了 8 個、fdem-4b 填了 7 個，開源模型填了 19 到 119 個。真實使用情境集 389 個裡，fdem 兩個模型各填了 21 個，開源模型 67 到 92 個。保留的日文收據 156 個裡，fdem-9b 填了 6 個、fdem-4b 填了 8 個，開源模型 38 到 107 個（LFM2 1.2B Extract 只填 5 個，但它把 1,077 個有寫的欄位留空了 1,061 個）。
+- **文件沒寫的欄位，它很少填值。** 文件沒寫、模型卻填了值的欄位數：英文保留文件 218 個裡，fdem-9b 填了 8 個、fdem-4b 填了 7 個，開源模型填了 19 到 119 個。真實使用情境集 389 個裡，fdem 兩個模型各填了 21 個；那裡考過的開源模型，Qwen3.5-9B 填了 67 個、NuExtract3 77 個、Qwen3.5-4B 92 個。保留的日文收據 156 個裡，fdem-9b 填了 6 個、fdem-4b 填了 8 個，開源模型 38 到 107 個（LFM2 1.2B Extract 只填 5 個，但它把 1,077 個有寫的欄位留空了 1,061 個）。
 - **英文和真實使用情境的文件上，答錯加亂填是開源模型裡最少的。** 每 100 個欄位裡的答錯數加上沒寫卻填了的數：英文保留文件上 fdem-9b 0.85、fdem-4b 1.17，接著是 NuExtract3（1.54）和 Qwen3.5-9B（1.67），後者是 fdem-9b 訓練前的 base model。真實使用情境集上 fdem-9b 6.29、fdem-4b 6.62，接著是 Qwen3.5-9B（7.78）。
-- **同一份欄位清單跑大量文件很快。** 這些文件的 prompt 開頭都一樣。fdem 先把這段開頭送一次，vLLM 伺服器（跑模型的程式）之後每份文件都直接重用，這就是 prompt cache。30 張收據文字、一張 RTX 5090、只算 vLLM 伺服器本身，不開和開 prompt cache：fdem-4b 每秒從 21.7 份變 32.3 份，fdem-9b 從 6.7 份變 12.3 份。NuExtract3 用同樣的設定從 27.2 份變 31.5 份；fdem-4b 的 prompt 比它長一半，最後一樣快。
-- **答案可以查核。** API 會回傳每個找到的值在文字裡的位置、每個空值的原因，以及 confidence。文件文字裡找不到的值會被拿掉，列在 `dropped`。
+- **同一份欄位清單跑大量文件很快。** 這些文件的 prompt 開頭都一樣。fdem 先把這段開頭送一次，vLLM 伺服器（跑模型的程式）之後每份文件都直接重用，這就是 prompt cache。30 張收據文字、一張 RTX 5090、同時 32 個請求、vLLM 開 MTP 推測解碼，只算 vLLM 伺服器本身，不開和開 prompt cache：fdem-4b 每秒從 21.7 份變 32.3 份，fdem-9b 從 6.7 份變 12.3 份。NuExtract3 用同樣的設定從 27.2 份變 31.5 份；fdem-4b 的 prompt 比它長一半，最後一樣快。
+- **答案可以查核。** API 會回傳每個找到的值在文字裡的位置（輸入是文字時）、每個空值的原因，以及 confidence（執行環境有回傳 token 機率時）。文件文字裡找不到的值會被拿掉，列在 `dropped`。
 
 ## 快速開始
 
@@ -169,6 +169,8 @@ print(photo["answers"], page["answers"])
 
 ### 7. 從 Pydantic model 產生欄位
 
+這需要 Pydantic v2，fdem 不會幫你裝：`pip install pydantic`。
+
 ```python
 from datetime import date
 from pydantic import BaseModel, Field
@@ -201,26 +203,31 @@ print(fields)
 # 只下載 tokenizer 和 fdem.json，fdem 組 prompt 要用
 hf download davidleitw/fdem-4b --exclude "*.safetensors" --local-dir fdem-4b
 
+# 下面幾種執行環境擇一。模型伺服器都在前景執行：讓它保持執行，
+# 等伺服器準備好，再到另一個終端機啟動 fdem-serve。
+
 # llama.cpp
 hf download davidleitw/fdem-4b-GGUF --local-dir fdem-4b-gguf
 llama-server -m fdem-4b-gguf/fdem-4b-Q4_K_M.gguf --mmproj fdem-4b-gguf/mmproj-fdem-4b-bf16.gguf -c 16384 --jinja --port 8080
+# 伺服器準備好後，在另一個終端機：
 fdem-serve --model fdem-4b --backend chat --server-kind llama-server --server-url http://127.0.0.1:8080/v1
 
-# Ollama（Modelfile 在 GGUF repo 和 examples/ollama/ 裡）
+# 或 Ollama，Ollama app 或 `ollama serve` 要在執行中（Modelfile 在 GGUF repo 和 examples/ollama/ 裡）
 ollama create fdem-4b -f fdem-4b-gguf/Modelfile.fdem-4b
 fdem-serve --model fdem-4b --backend chat --server-kind ollama --server-url http://127.0.0.1:11434/v1 --server-model fdem-4b
 
-# Mac：mlx-vlm 0.7.9
+# 或在 Mac 上：mlx-vlm 0.7.9
 python -m mlx_vlm.server --model davidleitw/fdem-4b-MLX-4bit --port 8080
+# 伺服器準備好後，在另一個終端機：
 fdem-serve --model fdem-4b --backend chat --server-kind mlx_vlm --server-url http://127.0.0.1:8080/v1
 
-# LM Studio：載入 GGUF 和視覺部分的檔案，啟動本機服務，然後
+# 或 LM Studio：載入 GGUF 和視覺部分的檔案，啟動本機服務，然後
 fdem-serve --model fdem-4b --backend chat --server-kind lm-studio --server-url http://127.0.0.1:1234/v1
 ```
 
 每個 `fdem-serve` 都會在 port 8000 起 fdem 服務。執行環境列出不只一個模型時，用 `--server-model` 指定。Python 的寫法：`Extractor.chat("fdem-4b", server_url="http://127.0.0.1:8080/v1", server_kind="llama-server")`。
 
-公布的成績只在這種用法下成立，也就是由 fdem 當 client。直接拿自己的 prompt 呼叫 Ollama 或 llama.cpp，就跳過了訓練時的 prompt 和答案檢查，那樣的結果沒有量過。confidence 要靠執行環境回傳每個 token（模型讀寫文字的單位）的機率；沒有回傳時（例如 LM Studio），所有 `confidence` 都是 null，這時設了 `min_confidence` 門檻，所有填了值的欄位都會被擋掉。各環境的細節見 [docs/cookbook.zh-TW.md](docs/cookbook.zh-TW.md#local-runtimes-through-the-generic-backend) 和 [docs/api.zh-TW.md](docs/api.zh-TW.md#openai-compatible-chat-servers)。
+公布的成績只在這種用法下成立，也就是由 fdem 當 client。直接拿自己的 prompt 呼叫 Ollama 或 llama.cpp，就跳過了訓練時的 prompt 和答案檢查，那樣的結果沒有量過。透過 llama.cpp、LM Studio 或 mlx-vlm 呼叫時，請求沒帶 system message 的話，模型的 chat template 會自動補上一段預設的指示 prompt，那也不是訓練時的 fdem prompt（Ollama 的 Modelfile 不會補）。confidence 要靠執行環境回傳每個 token（模型讀寫文字的單位）的機率；沒有回傳時（例如 LM Studio），所有 `confidence` 都是 null，這時設了 `min_confidence` 門檻，所有填了值的欄位都會被擋掉。各環境的細節見 [docs/cookbook.zh-TW.md](docs/cookbook.zh-TW.md#local-runtimes-through-the-generic-backend) 和 [docs/api.zh-TW.md](docs/api.zh-TW.md#openai-compatible-chat-servers)。
 
 ## 模型與版本
 
@@ -232,13 +239,13 @@ fdem-serve --model fdem-4b --backend chat --server-kind lm-studio --server-url h
 | [fdem-4b](https://huggingface.co/davidleitw/fdem-4b) | Qwen3.5-4B | bf16 safetensors | vLLM 0.33.0、Transformers | 9.3 GB | [見下方](#成績) |
 | [fdem-9b-FP8](https://huggingface.co/davidleitw/fdem-9b-FP8)、[fdem-4b-FP8](https://huggingface.co/davidleitw/fdem-4b-FP8) | 同上 | FP8（llm-compressor FP8_DYNAMIC） | vLLM 0.33.0 | 14.0 GB、6.8 GB | [docs/results.zh-TW.md](docs/results.zh-TW.md#compressed-variants) |
 | [fdem-9b-GGUF](https://huggingface.co/davidleitw/fdem-9b-GGUF)、[fdem-4b-GGUF](https://huggingface.co/davidleitw/fdem-4b-GGUF) | 同上 | GGUF Q8_0 和 Q4_K_M，視覺部分 BF16 | llama.cpp、Ollama、LM Studio | Q8_0 9.5 GB、4.5 GB；Q4_K_M 5.6 GB、2.7 GB；視覺部分 0.92 GB、0.68 GB | [docs/results.zh-TW.md](docs/results.zh-TW.md#compressed-variants) |
-| [fdem-9b-MLX-4bit](https://huggingface.co/davidleitw/fdem-9b-MLX-4bit)、[fdem-4b-MLX-4bit](https://huggingface.co/davidleitw/fdem-4b-MLX-4bit)、[fdem-4b-MLX-8bit](https://huggingface.co/davidleitw/fdem-4b-MLX-8bit) | 同上 | MLX 4-bit 和 8-bit | Apple Silicon 上的 mlx-vlm | 4-bit 6.0 GB、3.1 GB；8-bit 5.2 GB | [docs/results.zh-TW.md](docs/results.zh-TW.md#compressed-variants) |
+| [fdem-9b-MLX-4bit](https://huggingface.co/davidleitw/fdem-9b-MLX-4bit)、[fdem-4b-MLX-4bit](https://huggingface.co/davidleitw/fdem-4b-MLX-4bit)、[fdem-4b-MLX-8bit](https://huggingface.co/davidleitw/fdem-4b-MLX-8bit) | 同上 | MLX 4-bit 和 8-bit | Apple Silicon 上的 mlx-vlm | 4-bit 6.0 GB、3.0 GB；8-bit 5.1 GB | [docs/results.zh-TW.md](docs/results.zh-TW.md#compressed-variants) |
 
 預設選 fdem-9b。放不下 9B、處理日文，或需要速度時選 fdem-4b：短文件共用同一份欄位清單時，它每秒讀的文件是 fdem-9b 的 2.6 到 3.1 倍（只算開了 prompt cache 的 vLLM 伺服器本身、一張 RTX 5090：英文收據每秒 32 對 12 張，日文收據 40 對 13 張）。FP8 在 Ada、Hopper、Blackwell 顯示卡上用 FP8 運算；在 A100 上 vLLM 只把 weights 存成 FP8，運算還是 16-bit。每個版本都有自己量出來的成績，列在 [docs/results.zh-TW.md](docs/results.zh-TW.md#compressed-variants)，不要直接套用 bf16 的成績。
 
 ## 成績
 
-每個模型考的都是同一批文件，跟標準答案不一致的答案都交給審查者判定，審查者看不到答案是哪個模型寫的。「答對、答錯、留空」算的是文件有寫的欄位；「沒寫卻填了」算的是文件沒寫、模型卻填了值的欄位；最後一欄是（答錯＋沒寫卻填了）每 100 個欄位的數量。所有模型在每份考卷上的成績和跑法，都在 [docs/results.zh-TW.md](docs/results.zh-TW.md)。
+每個模型考的都是同一批文件。文件有寫的欄位上，填了值、但跟標準答案和列出的其他可接受答案都不同的答案，交給審查者判定，審查者看不到答案是哪個模型寫的。「答對、答錯、留空」算的是文件有寫的欄位；「沒寫卻填了」算的是文件沒寫、模型卻填了值的欄位；最後一欄是（答錯＋沒寫卻填了）每 100 個欄位的數量。所有模型在每份考卷上的成績和跑法，都在 [docs/results.zh-TW.md](docs/results.zh-TW.md)。
 
 **英文，保留的那一半**（343 份文件；有寫的欄位 2,957 個，沒寫的 218 個）。節錄：
 
@@ -250,11 +257,13 @@ fdem-serve --model fdem-4b --backend chat --server-kind lm-studio --server-url h
 | nuextract3 | 2,897 | 30 | 30 | 19 / 218 | 281 / 343 | 1.54 |
 | qwen3.5-9b（base model） | 2,915 | 20 | 22 | 33 / 218 | 285 / 343 | 1.67 |
 | qwen3.5-4b（base model） | 2,892 | 48 | 17 | 39 / 218 | 269 / 343 | 2.74 |
-| llm-jp-4.1-8b | 2,702 | 131 | 124 | 37 / 218 | 214 / 343 | 5.29 |
+| llm-jp-4.1-8b（給文字） | 2,702 | 131 | 124 | 37 / 218 | 214 / 343 | 5.29 |
 | claude-sonnet | 2,894 | 10 | 53 | 0 / 218 | 302 / 343 | 0.31 |
 | claude-haiku | 2,891 | 22 | 44 | 2 / 218 | 295 / 343 | 0.76 |
 | gpt-6-luna | 2,876 | 42 | 39 | 12 / 218 | 275 / 343 | 1.70 |
 | gemma-4-31b（給文字） | 2,825 | 64 | 68 | 8 / 218 | 266 / 343 | 2.27 |
+
+「給文字」：313 個頁面圖片列上，模型拿到的是 OCR 文字，不是圖片。gemma-4-31b 用的是 Google 做過量化感知訓練的 Q4_0 GGUF，在 llama-server 上跑；其他在本機跑的模型都是 bfloat16，在 vLLM 或 Transformers 上跑。
 
 **真實使用情境集**（198 份文件；有寫的欄位 1,757 個，沒寫的 389 個）：
 
@@ -266,7 +275,7 @@ fdem-serve --model fdem-4b --backend chat --server-kind lm-studio --server-url h
 | qwen3.5-9b（base model） | 1,633 | 100 | 24 | 67 / 389 | 96 / 198 | 7.78 |
 | nuextract3 | 1,580 | 155 | 22 | 77 / 389 | 70 / 198 | 10.81 |
 | qwen3.5-4b（base model） | 1,576 | 147 | 34 | 92 / 389 | 68 / 198 | 11.14 |
-| clairic-flash | 1,198 | 134 | 76 | 49 / 309 | 72 / 198 | 10.66 |
+| clairic-flash（只算有問的欄位） | 1,198 | 134 | 76 | 49 / 309 | 72 / 198 | 10.66 |
 
 clairic-flash 是 Cloudflare 的線上擷取模型。它的欄位格式表達不了某些欄位（幣別、文件類型、品項表格等），所以有 187 份文件沒問它這些欄位，這些欄位也不計入它的成績。因此它那一列不能直接跟其他列比。
 

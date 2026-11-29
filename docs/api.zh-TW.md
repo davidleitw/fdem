@@ -23,7 +23,7 @@
 - `reference_date`（選填）：文件的日期，用來推算 "tomorrow"、"5 Aug" 這類寫法。
 - `min_confidence`（選填）：confidence 低於它的欄位回傳 null。
 
-上限：20 個欄位、200,000 個字元的文字、每張圖片或每個 PDF 24 MiB、每個請求 16,384 個 token（prompt 加答案）。欄位名稱必須是英文，文件和答案可以是任何語言。
+上限：20 個欄位、200,000 個字元的文字、每張圖片或每個 PDF 24 MiB、每個請求 16,384 個 token（prompt 加答案）。透過 HTTP 送、沒有圖片或 PDF 的請求，JSON 本體另有 200,000 bytes 的上限，所以中文或日文以 UTF-8 送出時，大約 66,000 個字就會碰到（client 把非 ASCII 字元寫成 `\uXXXX` 跳脫字元的話更少）。欄位名稱必須是英文，文件和答案可以是任何語言。
 
 ## <a id="response"></a>回應
 
@@ -133,9 +133,9 @@ Pydantic v2 的 model class 用 `fields_from_pydantic(Invoice)`。Pydantic 不�
 
 ![英文收據以文字送入，prompt token 數的中位數：fdem-4b 共用的開頭是 749 個 token 中的 449 個，結束在 576 之前（只開 prefix caching 時，vLLM 每 576 個 token 存一次狀態），所以什麼都沒重用；fdem-9b 是 1,515 個中的 1,025 個，超過 576，所以只開 prefix caching 會重用 576 個 token。開兩個參數並先送一次預熱請求，狀態就存在每段共用開頭的結尾。](images/cache-resume-zh.svg)
 
-30 張收據文字、同一份欄位清單、一張 RTX 5090，只算 vLLM 伺服器本身，每秒處理的文件數 fdem-4b 從 21.7 變 32.3，fdem-9b 從 6.7 變 12.3。每一批文件、每個模型，以及同樣設定下的 NuExtract3：[results.zh-TW.md](results.zh-TW.md#one-field-list-over-many-documents)。
+30 張收據文字、同一份欄位清單、一張 RTX 5090、同時 32 個請求、開 MTP 推測解碼，只算 vLLM 伺服器本身，每秒處理的文件數 fdem-4b 從 21.7 變 32.3，fdem-9b 從 6.7 變 12.3。每一批文件、每個模型，以及同樣設定下的 NuExtract3：[results.zh-TW.md](results.zh-TW.md#one-field-list-over-many-documents)。
 
-請求同時進行時才有加速，例如 `extract_many` 或同時送出的 HTTP 請求。透過 `extract_many`，預熱讓 fdem-4b 在英文收據上每秒從 20.4 份變 27.5 份。一次只送一個請求時不會變快。
+請求同時進行時才有加速，例如 `extract_many` 或同時送出的 HTTP 請求。透過 `extract_many`，預熱讓 fdem-4b 在英文收據上每秒從 20.4 份變 27.5 份。一次只送一個請求時不會變快：預熱後 fdem-4b 反而慢了約 15%。
 
 如果用自己的指令啟動 vLLM，請加上第 1、2 步的參數（以及會填入 `usage.cached_tokens` 的 `--enable-prompt-tokens-details`）。沒加的話，預熱請求還是會送出（每份欄位清單一次），但短的欄位清單什麼都重用不到。如果永遠一次只送一個請求，就不要加這些參數。
 

@@ -4,7 +4,7 @@
 
 `data/real-usage.jsonl` 的每份文件，以及它的來源、授權和做過的修改。每份文件的授權各自獨立；這個 repo 的 Apache-2.0 只涵蓋程式碼。類型：
 
-- real：照原樣公開的文件，或其中一段。
+- real：取自公開文件：照原樣、節錄，或拿掉了個人資料。
 - template：公開的空白表單或範本，為這份 benchmark 填入虛構的值。
 - generated：為這份 benchmark 撰寫；有列出來源的，那是它參考的公開資料。
 

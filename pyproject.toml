@@ -6,6 +6,18 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
 authors = [{ name = "David Lei" }]
+keywords = ["document extraction", "structured extraction", "information extraction", "invoice", "receipt", "pdf", "llm", "vllm", "qwen"]
+classifiers = [
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing",
+    "Typing :: Typed",
+]
 dependencies = [
     "jinja2>=3.1.6",
     "pillow>=13.0",
@@ -25,9 +37,22 @@ torch = [
 [project.scripts]
 fdem-serve = "fdem.serve:main"
 
+[project.urls]
+Homepage = "https://github.com/davidleitw/fdem"
+Repository = "https://github.com/davidleitw/fdem"
+Issues = "https://github.com/davidleitw/fdem/issues"
+Documentation = "https://github.com/davidleitw/fdem/blob/master/docs/api.md"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["fdem"]
+
+[tool.hatch.build.targets.sdist]
+# The benchmark data and media keep their sources' licences and stay out of the package source.
+exclude = ["/benchmark"]
 
 [dependency-groups]
 test = ["pytest", "PyYAML>=6.0"]

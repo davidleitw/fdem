@@ -7,9 +7,9 @@ Two benchmark sets, both in [benchmark/](../benchmark/README.md):
 - **Held-back half**: 933 documents (343 English, 270 Traditional Chinese DRCD passages, 320 Japanese JaWildText receipts), 15 models.
 - **Real-usage set**: 198 business, legal, government and web documents in English and Chinese, 6 models.
 
-Every model answered the same documents. An answer is right when it equals the expected (gold) answer or a listed alternative after Unicode, case and whitespace folding. Every other filled answer was judged by reviewers who did not see which model wrote it. Right, Wrong and Blank count the fields the document states. "Filled / empty fields" counts fields the document leaves empty that the model filled anyway. "Unreviewed" counts filled answers with no verdict; it is 0 everywhere here. The last column, where present, is (Wrong + filled empty fields) per 100 fields and is computed from the other columns. The scoring rules are in [benchmark/README.md](../benchmark/README.md#scoring).
+Every model answered the same documents. An answer is right when it equals the expected (gold) answer or a listed alternative after Unicode, case and whitespace folding. Every other filled answer on a stated field was judged by reviewers who did not see which model wrote it; on the real-usage set, fills of empty fields were reviewed too. Right, Wrong and Blank count the fields the document states. "Filled / empty fields" counts fields the document leaves empty that the model filled anyway. "Unreviewed" counts filled answers with no verdict; it is 0 everywhere here. The last column, where present, is (Wrong + filled empty fields) per 100 fields and is computed from the other columns. The scoring rules are in [benchmark/README.md](../benchmark/README.md#scoring).
 
-The fdem-4b and fdem-9b answers come from the released merged weights (vLLM 0.33.0, one RTX 5090) and equal the answers of the earlier evaluation run on 99.70% (fdem-4b) and 99.81% (fdem-9b) of the held-back field answers and on 98.53% and 99.50% of the real-usage ones.
+The fdem-4b and fdem-9b answers come from the released merged weights (vLLM 0.33.0, one RTX 5090) and agree with an earlier evaluation run of the same models, whose answer files are not in this repository, on 99.70% (fdem-4b) and 99.81% (fdem-9b) of the held-back field answers and on 98.53% and 99.50% of the real-usage ones.
 
 ## Held-back half
 
@@ -26,7 +26,7 @@ How models were given each row: fdem, the Qwen3.5 base models, NuExtract3, Gemma
 |---|---|---|---|---|---|---|---|
 | **fdem-9b** | 2,900 | 19 | 38 | 0 | 8 / 218 | 302 / 343 | 0.85 |
 | **fdem-4b** | 2,899 | 30 | 28 | 0 | 7 / 218 | 297 / 343 | 1.17 |
-| *Open, 9B or less* | | | | | | | |
+| *Open, 9B-class or smaller* | | | | | | | |
 | nuextract3 | 2,897 | 30 | 30 | 0 | 19 / 218 | 281 / 343 | 1.54 |
 | qwen3.5-9b (base model) | 2,915 | 20 | 22 | 0 | 33 / 218 | 285 / 343 | 1.67 |
 | qwen3.5-4b (base model) | 2,892 | 48 | 17 | 0 | 39 / 218 | 269 / 343 | 2.74 |
@@ -51,7 +51,7 @@ How models were given each row: fdem, the Qwen3.5 base models, NuExtract3, Gemma
 |---|---|---|---|---|---|---|
 | **fdem-9b** | 915 | 23 | 10 | 0 | - | 240 / 270 |
 | **fdem-4b** | 890 | 31 | 27 | 0 | - | 221 / 270 |
-| *Open, 9B or less* | | | | | | |
+| *Open, 9B-class or smaller* | | | | | | |
 | nuextract3 | 1 | 946 | 1 | 0 | - | 0 / 270 |
 | qwen3.5-9b (base model) | 645 | 17 | 286 | 0 | - | 164 / 270 |
 | qwen3.5-4b (base model) | 875 | 45 | 28 | 0 | - | 210 / 270 |
@@ -76,7 +76,7 @@ How models were given each row: fdem, the Qwen3.5 base models, NuExtract3, Gemma
 |---|---|---|---|---|---|---|---|
 | **fdem-9b** | 1,026 | 49 | 2 | 0 | 6 / 156 | 267 / 320 | 4.46 |
 | **fdem-4b** | 1,048 | 23 | 6 | 0 | 8 / 156 | 285 / 320 | 2.51 |
-| *Open, 9B or less* | | | | | | | |
+| *Open, 9B-class or smaller* | | | | | | | |
 | nuextract3 | 1,044 | 32 | 1 | 0 | 107 / 156 | 190 / 320 | 11.27 |
 | qwen3.5-9b (base model) | 1,025 | 51 | 1 | 0 | 88 / 156 | 192 / 320 | 11.27 |
 | qwen3.5-4b (base model) | 1,001 | 75 | 1 | 0 | 61 / 156 | 207 / 320 | 11.03 |
@@ -94,7 +94,7 @@ How models were given each row: fdem, the Qwen3.5 base models, NuExtract3, Gemma
 
 ## Real-usage set
 
-198 documents: 140 English, 53 Traditional Chinese and 5 Simplified Chinese; 73 business, 68 legal and government, 57 web text (job posts, product pages, emails and the like). 63 are public documents as published, 75 are public templates filled with fictional values, and 60 were written for the benchmark. 25 are given as a page image, the rest as text. 1,757 stated fields, 389 empty. Each document's source and licence: [benchmark/licenses/real-usage.md](../benchmark/licenses/real-usage.md).
+198 documents: 140 English, 53 Traditional Chinese and 5 Simplified Chinese; 73 business, 68 legal and government, 57 web text (job posts, product pages, emails and the like). 63 are taken from public documents (as published, an excerpt, or with personal details removed), 75 are public templates filled with fictional values, and 60 were written for the benchmark. 25 are given as a page image, the rest as text. 1,757 stated fields, 389 empty. Each document's source and licence: [benchmark/licenses/real-usage.md](../benchmark/licenses/real-usage.md).
 
 How models were run: fdem-4b with its own prompt (`general-v8-en`), fdem-9b and both base models with fdem-9b's prompt (`general-v7-en`), NuExtract3 with its maker's template, all on vLLM 0.33.0 with the page image alone on image rows. clairic-flash is Cloudflare's hosted `@cf/cloudflare/clairic-flash`, given the same input (the page image on image rows).
 
@@ -107,7 +107,7 @@ How models were run: fdem-4b with its own prompt (`general-v8-en`), fdem-9b and 
 | qwen3.5-4b (base model) | 1,576 | 147 | 34 | 0 | 92 / 389 | 68 / 198 | 11.14 |
 | nuextract3 | 1,580 | 155 | 22 | 0 | 77 / 389 | 70 / 198 | 10.81 |
 | *Hosted* | | | | | | | |
-| clairic-flash | 1,198 | 134 | 76 | 0 | 49 / 309 | 72 / 198 | 10.66 |
+| clairic-flash (asked fields only) | 1,198 | 134 | 76 | 0 | 49 / 309 | 72 / 198 | 10.66 |
 
 On 187 of the 198 documents clairic-flash was not asked one or more fields (445 fields in all: currency, document type, item tables and others; 429 of them count in the other rows) because its field schema cannot express them; those fields are listed in the answer line's `skipped_fields` and left out of its row. Its row is therefore not directly comparable to the others.
 
@@ -134,7 +134,7 @@ The layout decides what the prompt cache can reuse: with fdem-9b, several reques
 
 ## Compressed variants
 
-Each variant was converted from the bf16 release weights and scored on both sets on its own, with fdem building the prompt (GGUF through llama-server and MLX through mlx-vlm, both with fdem's chat backend). Its answers are in `benchmark/answers/variants/` and `benchmark/answers/real-usage/variants/`. "Same answer as bf16" is the share of fields where the variant's answer equals the bf16 model's answer on the same row. Do not assume the bf16 scores for a variant.
+Each variant was converted from the bf16 release weights and scored on both sets on its own, with fdem building the prompt (GGUF through llama-server and MLX through mlx-vlm, both with fdem's chat backend). Its answers are in `benchmark/answers/variants/` and `benchmark/answers/real-usage/variants/`. "Same answer as bf16" is the share of fields where the variant's answer equals the bf16 model's answer on the same row; on the real-usage set it is taken over all 2,179 asked fields, including the 33 dropped from scoring. Do not assume the bf16 scores for a variant.
 
 ### fdem-9b FP8
 
@@ -311,7 +311,7 @@ Through fdem itself, on the same GPU with `examples/serve_vllm.sh`. These number
 | HTTP API, 32 requests at once, the same two batches | not measured | 26.9 and 39.7 | not measured | 11.0 and 11.9 |
 | One request at a time, median seconds per receipt (English / Japanese) | 0.237 / 0.159 | 0.272 / 0.186 | 0.413 / 0.268 | 0.415 / 0.264 |
 
-fdem-9b gains less here because it already reuses 576 of its 1,025 shared tokens without priming. The cache helps when requests overlap; requests sent one at a time do not speed up (last row). If you only ever send one request at a time, start vLLM without `--prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint`.
+fdem-9b gains less here because it already reuses 576 of its 1,025 shared tokens without priming. The cache helps when requests overlap; requests sent one at a time do not speed up (last row): with priming, fdem-4b's got about 15% slower and fdem-9b's stayed the same. If you only ever send one request at a time, start vLLM without `--prefix-match-unit 64 --enable-mamba-shared-prefix-checkpoint`.
 
 All 144 measurements (four ways of sending each batch, latency percentiles, cached-token shares, the document ids and field list of each batch) are in [benchmark/speed/cache-20261128.json](../benchmark/speed/cache-20261128.json); the numbers through fdem are in [benchmark/speed/library-cache-20261128.json](../benchmark/speed/library-cache-20261128.json).
 

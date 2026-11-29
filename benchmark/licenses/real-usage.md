@@ -4,7 +4,7 @@
 
 Every document of `data/real-usage.jsonl`, with its source, licence and the changes made to it. Each document's licence is its own; the repository's Apache-2.0 covers the code only. Kinds:
 
-- real: a public document as published, or an excerpt of it.
+- real: taken from a public document: as published, an excerpt, or with personal details removed.
 - template: a public blank form or template, filled in with fictional values for this benchmark.
 - generated: written for this benchmark; a source, where one is given, is the public material it follows.
 

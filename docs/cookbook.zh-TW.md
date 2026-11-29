@@ -10,6 +10,7 @@
 pip install . vllm==0.33.0
 hf download davidleitw/fdem-9b --local-dir fdem-9b
 MODEL_DIR=fdem-9b ./examples/serve_vllm.sh        # vLLM on :8091, the fdem API on :8000
+# 讓它保持執行；印出 ready: 開頭的那一行之後，在另一個終端機跑下面的範例
 ```
 
 ## <a id="invoice-text-with-line-items"></a>有品項的發票文字
@@ -163,12 +164,13 @@ hf download davidleitw/fdem-4b --exclude "*.safetensors" --local-dir fdem-4b
 hf download davidleitw/fdem-4b-GGUF --local-dir fdem-4b-gguf
 llama-server -m fdem-4b-gguf/fdem-4b-Q4_K_M.gguf --mmproj fdem-4b-gguf/mmproj-fdem-4b-bf16.gguf \
   -c 16384 --jinja --port 8080
+# 伺服器準備好後，在另一個終端機：
 fdem-serve --model fdem-4b --backend chat --server-kind llama-server --server-url http://127.0.0.1:8080/v1
 ```
 
 8-bit 的檔案改用 `fdem-4b-Q8_0.gguf`；9B 的話，把所有 `4b` 換成 `9b`。
 
-**Ollama**，用 Q4_K_M 的 Modelfile（在 GGUF repo 裡，也在 `examples/ollama/`，檔名是 `Modelfile.fdem-4b` 和 `Modelfile.fdem-9b`）：
+**Ollama**，用 Q4_K_M 的 Modelfile（在 GGUF repo 裡，也在 `examples/ollama/`，檔名是 `Modelfile.fdem-4b` 和 `Modelfile.fdem-9b`），Ollama app 或 `ollama serve` 要在執行中：
 
 ```bash
 ollama create fdem-4b -f fdem-4b-gguf/Modelfile.fdem-4b
@@ -202,6 +204,7 @@ extractor = Extractor.chat("fdem-4b", server_url="http://127.0.0.1:8080/v1", ser
 pip install mlx-vlm==0.7.9
 hf download davidleitw/fdem-4b --exclude "*.safetensors" --local-dir fdem-4b
 python -m mlx_vlm.server --model davidleitw/fdem-4b-MLX-4bit --port 8080
+# 伺服器準備好後，在另一個終端機：
 fdem-serve --model fdem-4b --backend chat --server-kind mlx_vlm --server-url http://127.0.0.1:8080/v1
 ```
 

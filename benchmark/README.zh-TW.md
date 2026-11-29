@@ -2,7 +2,7 @@
 
 # FDEM benchmark
 
-一批文件，每份都附欄位清單和標準答案（gold），加上每個模型的答案、審查者的判定和計分程式，所以每個公布的數字都能在沒有 GPU 的電腦上重算。
+一批文件，每份都附欄位清單和標準答案（gold），加上每個模型的答案、審查者的判定和計分程式，所以每個公布的成績都能在沒有 GPU 的電腦上重算。速度數字來自計時的量測：prompt cache 的量測在 [speed/](speed/)，哪些計時資料不在這個 repo 裡，[docs/results.zh-TW.md](../docs/results.zh-TW.md#speed) 有標出來。
 
 | 考卷 | 檔案 | 文件數 | 頁面圖片 | 有寫 / 沒寫的欄位 | 附答案的模型 |
 |---|---|---|---|---|---|
@@ -36,6 +36,7 @@ python benchmark/score.py --data benchmark/data/core.jsonl my-core-answers.jsonl
 - 沒有判定的已填答案回報為 `unreviewed`，不會用猜的。你自己的模型會產生這種答案，需要你自己判定。
 - 文件沒寫的欄位（標準答案是 null）被填了值，算成填了；除非判定是 `gold_questionable`，表示審查者懷疑文件其實有寫這個欄位，這時算成沒填。只有真實使用情境集對這種填值有判定。
 - 標準答案是 null 時，不看 `alternatives`。
+- 只有在 `gold` 裡有 key 的欄位才計分。保留的那一半裡，`rs-0a382dda46fe` 這一列的 `fields` 有 `tax_registration_number`，但沒有它的標準答案，所以這個欄位不計分。
 - 空字串或 `{"conflict": [...]}` 這種答案算成沒填。空清單在標準答案也是空清單時算答對，其他情況算成沒填。
 - 答案那一行的 `skipped_fields` 列出的欄位沒有問那個模型，不計入它的數字。
 - 沒有答案行的文件不計分，所以只跑了一部分的結果，只算它答了的文件。
@@ -56,7 +57,7 @@ python benchmark/score.py --data benchmark/data/core.jsonl my-core-answers.jsonl
 
 198 份文件：英文 140 份、繁體中文 53 份、簡體中文 5 份。依領域分：商業 73 份、法律和政府 68 份、網頁文字 57 份。依來源分：
 
-- **real**（63 份）：照原樣公開的文件，或其中一段。
+- **real**（63 份）：取自公開文件：照原樣、節錄，或拿掉了個人資料。
 - **template**（75 份）：公開的空白表單或範本，為這份 benchmark 填入虛構的值。
 - **generated**（60 份）：為這份 benchmark 撰寫；有列出來源的，是照著那份公開資料寫的。
 
@@ -66,7 +67,7 @@ python benchmark/score.py --data benchmark/data/core.jsonl my-core-answers.jsonl
 
 這份考卷在 2026-11-27 定稿。標準答案由 Claude 模型撰寫、檢查和裁決。之後兩次檢查找出 39 處要改：6 個標準答案的值更正，33 個欄位因為兩種答案一樣說得通而不再計分。不計分的欄位還留在 `fields` 裡，但不在 `gold` 裡（例如一張收據同時印了店名和地址，而欄位要的是「店名或地點」）。
 
-第二次檢查換了另一家的模型：OpenAI Codex（gpt-6.2-sol）在每個領域和語言裡隨機抽出 45 份文件，對照文件逐一檢查這些文件全部 513 個計分欄位，標出 18 個。逐一確認後，10 個標準答案維持不變；另外 8 個欄位因為兩種答案一樣說得通而不再計分，抽樣以外另有 1 個同類型的欄位也一併移出。
+第二次檢查換了另一家的模型：OpenAI Codex（gpt-6.2-sol）依領域和語言分層隨機抽出共 45 份文件，對照文件逐一檢查這些文件全部 513 個計分欄位，標出 18 個。逐一確認後，10 個標準答案維持不變；另外 8 個欄位因為兩種答案一樣說得通而不再計分，抽樣以外另有 1 個同類型的欄位也一併移出。
 
 資料檔已經包含所有修改。每一筆修改、原因和背後的文件文字在 [data/real-usage-changes.zh-TW.md](data/real-usage-changes.zh-TW.md)。跟修正後的標準答案不同的答案都重新盲審過，那些判定在 `verdicts.jsonl`。
 
@@ -123,7 +124,7 @@ python benchmark/run.py fdem-4b fdem-4b-gguf-q4_k_m.jsonl --server-kind chat --c
   --server-url http://127.0.0.1:8080/v1
 ```
 
-`MODEL_DIR`（這裡是 `fdem-4b`）只需要 tokenizer 和 `fdem.json`。`--chat-server-kind` 是 `llama-server`、`ollama`、`mlx_vlm`、`lm-studio` 或 `chat`（其他相容 OpenAI 的伺服器）；伺服器列出不只一個模型時，用 `--server-model` 指定。
+第一個參數 `model_dir`（這裡是 `fdem-4b`）只需要 tokenizer 和 `fdem.json`。`--chat-server-kind` 是 `llama-server`、`ollama`、`mlx_vlm`、`lm-studio` 或 `chat`（其他相容 OpenAI 的伺服器）；伺服器列出不只一個模型時，用 `--server-model` 指定。
 
 答案取自 API 核對來源和轉換之前，所以分數量的是模型本身。fdem-4b 的答案還會經過它 prompt 的型別約定：沒寫成型別標準格式的值，例如照抄原文寫法的日期，算成留空，雖然 API 會把它轉換好。
 
@@ -146,7 +147,7 @@ python benchmark/run.py fdem-4b fdem-4b-gguf-q4_k_m.jsonl --server-kind chat --c
 | `answers/<model>.jsonl` | 保留的每份文件一行：`{"id", "answers"}`。 |
 | `answers/real-usage/<model>.jsonl` | 真實使用情境集的答案，格式相同；有欄位沒問那個模型時附 `skipped_fields`。 |
 | `answers/variants/<model>-<variant>.jsonl`, `answers/real-usage/variants/<model>-<variant>.jsonl` | 壓縮版本的答案，`<variant>` 是 `fp8`、`gguf-q8_0`、`gguf-q4_k_m`、`mlx-4bit`、`mlx-8bit` 其中之一。`score.py` 預設不讀這個資料夾，要自己傳入檔案。 |
-| `verdicts.jsonl` | 兩份考卷上，跟標準答案不完全相同的已填答案的審查判定。 |
+| `verdicts.jsonl` | 兩份考卷上，跟標準答案和列出的其他可接受答案都不同的已填答案的審查判定，以及真實使用情境集上沒寫卻填了的答案的判定。 |
 | `images.sha256` | 622 張頁面圖片的校驗碼。 |
 | `licenses/` | 授權條文，以及真實使用情境集每份文件的來源。 |
 | `score.py` | 計分程式。 |
@@ -170,7 +171,7 @@ python benchmark/run.py fdem-4b fdem-4b-gguf-q4_k_m.jsonl --server-kind chat --c
 
 保留的那一半（`answers/`）：
 
-- `fdem-4b`、`fdem-9b`：這個專案。fdem-4b 和 fdem-9b 的答案來自發布的合併後 weights（vLLM 0.33.0、一張 RTX 5090），跟先前評測時的答案相比，保留的那一半有 99.70%（fdem-4b）和 99.81%（fdem-9b）的欄位答案相同，真實使用情境集是 98.53% 和 99.50%。
+- `fdem-4b`、`fdem-9b`：這個專案。fdem-4b 和 fdem-9b 的答案來自發布的合併後 weights（vLLM 0.33.0、一張 RTX 5090），跟先前一次評測同樣模型的答案（那次的答案檔不在這個 repo 裡）相比，保留的那一半有 99.70%（fdem-4b）和 99.81%（fdem-9b）的欄位答案相同，真實使用情境集是 98.53% 和 99.50%。
 - `qwen3.5-4b`、`qwen3.5-9b`：base model，用 fdem-9b 的 prompt（`general-v7-en`）問。
 - `nuextract3`、`gemma-4-e4b`、`gemma-4-31b`（給文件文字）、`llm-jp-4.1-8b`、`granite-4.2-8b`、`lfm2-1.2b-extract`、`gliner2.5-multi`：其他開源模型。
 - `clairic`：Cloudflare 的線上擷取 API，2026 年 11 月的預覽版，給文件文字（圖片列給 OCR 文字）。
@@ -187,7 +188,7 @@ fdem 的壓縮版本（`answers/variants/`、`answers/real-usage/variants/`）�
 - fdem 沒有拿這些文件訓練過。
 - 這份 benchmark 是從開發期間已經當過測試集的文件切出來的，所以在切分之前，較早版本的 9B 已經在其中很多文件上計過分。
 - 每個英文集合在讀任何模型答案之前，就隨機切成開發用和保留的兩半。表單依範本切分，所以同一張表單不會同時出現在兩半裡。
-- 發布的模型是從較早的 fdem 模型接著訓練來的。訓練存檔是在開發用的資料上挑的。保留的那一半用來判斷挑出的候選版本是否過關，每次判斷前都先寫下門檻，這樣讀過好幾次。所以 fdem 在保留的那一半上的成績可能稍微偏高；真實使用情境集在兩個模型都定案後只考了一次，沒有這個問題。
+- 發布的模型是從較早的 fdem 模型接著訓練來的。訓練存檔是在開發用的資料上挑的。保留的那一半用來判斷挑出的候選版本是否過關，每次判斷前都先寫下門檻，這樣讀過好幾次。所以 fdem 在保留的那一半上的成績可能稍微偏高；真實使用情境集在兩個模型都定案後才開始考，也沒用來挑訓練存檔，沒有這個問題。
 
 ## <a id="sources-and-licences"></a>來源與授權
 
@@ -197,12 +198,14 @@ fdem 的壓縮版本（`answers/variants/`、`answers/real-usage/variants/`）�
 |---|---|---|---|
 | varex | 200 / 136 | [IBM VAREX](https://huggingface.co/datasets/ibm-research/VAREX)，填入合成值的美國政府表單 | CDLA-Permissive-2.0（[條文](licenses/CDLA-Permissive-2.0.txt)） |
 | extractbench | 35 / 55 | [LlamaIndex ExtractBench](https://huggingface.co/datasets/llamaindex/ExtractBench)，商業 PDF，頁面圖片 | Apache-2.0 |
-| receipts | 30 / 53 | [ReceiptSense](https://huggingface.co/datasets/abdoelsayed/CORU)（CORU），收據照片，圖片未修改，標準答案是為這份 benchmark 寫的 | 資料卡的 metadata 寫 CC BY 4.0，資料卡內文寫 MIT |
+| receipts | 30 / 53 | [ReceiptSense](https://huggingface.co/datasets/abdoelsayed/CORU)（CORU），由 Hugging Face 帳號 `abdoelsayed` 發布的收據照片（論文：[arXiv:2406.04493](https://arxiv.org/abs/2406.04493)）。修改：圖片未修改；欄位清單和標準答案是為這份 benchmark 寫的 | 資料卡的 metadata 寫 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。資料卡內文寫 MIT，但它連結的 LICENSE 檔在 2026-11-29 回傳 404。 |
 | forms | 48 / 61 | 英國政府表單（GOV.UK），為這份 benchmark 填入虛構的值 | Open Government Licence v3.0 |
-| companies-house | 30 / 43 | 英國 Companies House 的公司財報申報文件，照申報原樣 | Open Government Licence v3.0 |
+| companies-house | 30 / 43 | 英國公司在 Companies House 公開登記簿上申報的財報，照申報原樣。來源：Companies House | Companies House 依英國 Copyright, Designs and Patents Act 1988 第 47 條，開放公開登記簿上的申報文件供公眾查閱，對這些資訊怎麼使用不設任何規定；著作權仍屬於每份文件的作者，再利用的人要自己確認第三方著作權（[Companies House 的聲明](https://www.gov.uk/government/publications/companies-house-accreditation-to-information-fair-traders-scheme/public-task-copyright-and-crown-copyright)）。 |
 | types | 0 / 81 | 為這份 benchmark 寫的請求，涵蓋日期、時間、時長和清單 | Apache-2.0 |
-| drcd | 270 / 30 | [DRCD](https://github.com/DRCKnowledgeTeam/DRCD)，台達研究院（繁體中文文章） | CC BY-SA 3.0。這份轉換過的副本以相同授權分享。 |
+| drcd | 270 / 30 | [DRCD](https://github.com/DRCKnowledgeTeam/DRCD)，台達研究院（台達電子）：整理、改編自中文維基百科的繁體中文文章（[版權聲明](https://github.com/DRCKnowledgeTeam/DRCD#copyright-notice-版權聲明)）。修改：把文章轉成欄位擷取的資料列，欄位清單和標準答案是為這份 benchmark 寫的 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。這份轉換過的副本以相同授權分享。 |
 | jawildtext | 320 / 30 | [JaWildText](https://huggingface.co/datasets/llm-jp/jawildtext)，llm-jp（日文收據） | Apache-2.0。它的資料卡禁止用來辨識個人或店家、建立個人檔案，這些限制在這裡同樣適用。 |
+
+取自公開資料集的文件照來源發布的樣子收錄，所以有些文件上印著店家電話、員工姓名或編號、訪客 Wi-Fi 資訊、電子郵件地址、機構的稅籍編號之類的資料。要求移除某份文件，請到 GitHub repo 開 [issue](https://github.com/davidleitw/fdem/issues)。
 
 ### <a id="real-usage-set-1"></a>真實使用情境集
 

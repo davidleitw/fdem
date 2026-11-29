@@ -2,7 +2,7 @@
 
 # FDEM benchmark
 
-Documents, each with a field list and expected ("gold") answers, plus every model's answers, the reviewers' verdicts and the scorer, so every published number can be recomputed without a GPU.
+Documents, each with a field list and expected ("gold") answers, plus every model's answers, the reviewers' verdicts and the scorer, so every published score can be recomputed without a GPU. Speed numbers come from timing runs: the prompt-cache measurements are in [speed/](speed/), and [docs/results.md](../docs/results.md#speed) marks the timing data that is not in this repository.
 
 | Set | File | Documents | Page images | Stated / empty fields | Models with answers |
 |---|---|---|---|---|---|
@@ -36,6 +36,7 @@ It prints one table per language group (English, Chinese, Japanese; the real-usa
 - A filled answer with no verdict is reported as `unreviewed`, never guessed. Your own model will produce such answers, and you need to judge them yourself.
 - A fill of an empty field (gold null) counts as filled, unless its verdict is `gold_questionable`: then the reviewers doubt that the document leaves the field out, and it counts as kept empty. Only the real-usage set has verdicts on such fills.
 - Alternatives are not read when the gold is null.
+- Only fields with a key in `gold` are scored. Held-back row `rs-0a382dda46fe` lists `tax_registration_number` in `fields` but has no gold answer for it, so that field is not scored.
 - An empty string or a `{"conflict": [...]}` answer counts as left empty. An empty list is right when the gold is an empty list, and counts as left empty otherwise.
 - Fields listed in an answer line's `skipped_fields` were not asked of that model and are left out of its counts.
 - A document without an answer line is not counted, so a partial run is scored on the documents it covers.
@@ -56,7 +57,7 @@ Verdicts were given by OpenAI Codex and Claude reviewers who never saw which mod
 
 198 documents: 140 English, 53 Traditional Chinese, 5 Simplified Chinese. By area: 73 business, 68 legal and government, 57 web text. By origin:
 
-- **real** (63): a public document as published, or an excerpt of it.
+- **real** (63): taken from a public document: as published, an excerpt, or with personal details removed.
 - **template** (75): a public blank form or template, filled in with fictional values for this benchmark.
 - **generated** (60): written for this benchmark, following public material where a source is named.
 
@@ -123,7 +124,7 @@ python benchmark/run.py fdem-4b fdem-4b-gguf-q4_k_m.jsonl --server-kind chat --c
   --server-url http://127.0.0.1:8080/v1
 ```
 
-`MODEL_DIR` (here `fdem-4b`) needs only the tokenizer and `fdem.json`. `--chat-server-kind` is `llama-server`, `ollama`, `mlx_vlm`, `lm-studio` or `chat` (any other OpenAI-compatible server); `--server-model` names the served model when the server lists more than one.
+The first argument, `model_dir` (here `fdem-4b`), needs only the tokenizer and `fdem.json`. `--chat-server-kind` is `llama-server`, `ollama`, `mlx_vlm`, `lm-studio` or `chat` (any other OpenAI-compatible server); `--server-model` names the served model when the server lists more than one.
 
 Answers are taken before the API's source check and conversions, so the score measures the model itself. For fdem-4b, answers also go through its prompt's type contract: a value not written in its type's standard form, such as a date copied as written, is scored as blank, although the API would have converted it.
 
@@ -146,7 +147,7 @@ The comparison models' runners in [baselines/](baselines/README.md) show how to 
 | `answers/<model>.jsonl` | One line per held-back document: `{"id", "answers"}`. |
 | `answers/real-usage/<model>.jsonl` | The same for the real-usage set, with `skipped_fields` where a model was not asked a field. |
 | `answers/variants/<model>-<variant>.jsonl`, `answers/real-usage/variants/<model>-<variant>.jsonl` | Answers of the compressed variants, `<variant>` one of `fp8`, `gguf-q8_0`, `gguf-q4_k_m`, `mlx-4bit`, `mlx-8bit`. `score.py` does not read this folder by default; pass the files. |
-| `verdicts.jsonl` | Reviewers' verdicts on filled answers that do not match the gold exactly, for both sets. |
+| `verdicts.jsonl` | Reviewers' verdicts on filled answers that match neither the gold nor a listed alternative, for both sets, and on fills of empty fields in the real-usage set. |
 | `images.sha256` | Checksums of the 622 page images. |
 | `licenses/` | Licence texts and the per-document sources of the real-usage set. |
 | `score.py` | The scorer. |
@@ -170,7 +171,7 @@ Each row has these keys:
 
 Held-back half (`answers/`):
 
-- `fdem-4b`, `fdem-9b`: this project. The fdem-4b and fdem-9b answers come from the released merged weights (vLLM 0.33.0, one RTX 5090) and equal the answers of the earlier evaluation run on 99.70% (fdem-4b) and 99.81% (fdem-9b) of the held-back field answers and on 98.53% and 99.50% of the real-usage ones.
+- `fdem-4b`, `fdem-9b`: this project. The fdem-4b and fdem-9b answers come from the released merged weights (vLLM 0.33.0, one RTX 5090) and agree with an earlier evaluation run of the same models, whose answer files are not in this repository, on 99.70% (fdem-4b) and 99.81% (fdem-9b) of the held-back field answers and on 98.53% and 99.50% of the real-usage ones.
 - `qwen3.5-4b`, `qwen3.5-9b`: the base models, asked with fdem-9b's prompt (`general-v7-en`).
 - `nuextract3`, `gemma-4-e4b`, `gemma-4-31b` (given the document text), `llm-jp-4.1-8b`, `granite-4.2-8b`, `lfm2-1.2b-extract`, `gliner2.5-multi`: other open models.
 - `clairic`: Cloudflare's hosted extraction API in its November 2026 preview, given the document text (OCR text on image rows).
@@ -187,7 +188,7 @@ Compressed variants of fdem (`answers/variants/`, `answers/real-usage/variants/`
 - fdem was not trained on these documents.
 - The benchmark was cut from documents that had already been used as test sets during development, so earlier versions of the 9B were scored on many of them before the split.
 - Each English set was split at random into the core and held-back halves before any model answer was read. Forms were split by template, so no form appears in both halves.
-- The released models are continuations of earlier fdem models. Checkpoints were picked on development sets. The held-back half served as a pass/fail check on the picked candidates, against limits written down before each check, and was read several times this way. fdem's held-back scores may therefore be slightly optimistic; the real-usage set, answered once after both models were fixed, has no such effect.
+- The released models are continuations of earlier fdem models. Checkpoints were picked on development sets. The held-back half served as a pass/fail check on the picked candidates, against limits written down before each check, and was read several times this way. fdem's held-back scores may therefore be slightly optimistic; the real-usage set, first answered after both models were fixed and not used to pick checkpoints, has no such effect.
 
 ## Sources and licences
 
@@ -197,12 +198,14 @@ Compressed variants of fdem (`answers/variants/`, `answers/real-usage/variants/`
 |---|---|---|---|
 | varex | 200 / 136 | [IBM VAREX](https://huggingface.co/datasets/ibm-research/VAREX), US government forms with synthetic values | CDLA-Permissive-2.0 ([text](licenses/CDLA-Permissive-2.0.txt)) |
 | extractbench | 35 / 55 | [LlamaIndex ExtractBench](https://huggingface.co/datasets/llamaindex/ExtractBench), business PDFs, page images | Apache-2.0 |
-| receipts | 30 / 53 | [ReceiptSense](https://huggingface.co/datasets/abdoelsayed/CORU) (CORU), receipt photos, images unchanged, gold answers written for this benchmark | CC BY 4.0 in its card metadata, MIT in its card text |
+| receipts | 30 / 53 | [ReceiptSense](https://huggingface.co/datasets/abdoelsayed/CORU) (CORU), receipt photos published by `abdoelsayed` on Hugging Face (paper: [arXiv:2406.04493](https://arxiv.org/abs/2406.04493)). Changes: images unchanged; field lists and gold answers written for this benchmark | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) in its card metadata. Its card text says MIT, but the LICENSE file it links returned 404 on 2026-11-29. |
 | forms | 48 / 61 | UK government forms (GOV.UK) filled with fictional values for this benchmark | Open Government Licence v3.0 |
-| companies-house | 30 / 43 | UK Companies House accounts filings, as filed | Open Government Licence v3.0 |
+| companies-house | 30 / 43 | UK company accounts as filed on the Companies House public register. Source: Companies House | Companies House makes public-register filings available for public inspection under section 47 of the Copyright, Designs and Patents Act 1988 and sets no rules on how they are used; copyright stays with whoever created each document, and re-users must check third-party copyright themselves ([Companies House statement](https://www.gov.uk/government/publications/companies-house-accreditation-to-information-fair-traders-scheme/public-task-copyright-and-crown-copyright)). |
 | types | 0 / 81 | Requests written for this benchmark to cover dates, times, durations and lists | Apache-2.0 |
-| drcd | 270 / 30 | [DRCD](https://github.com/DRCKnowledgeTeam/DRCD), Delta Research Center (Traditional Chinese passages) | CC BY-SA 3.0. This converted copy is shared under the same licence. |
+| drcd | 270 / 30 | [DRCD](https://github.com/DRCKnowledgeTeam/DRCD), Delta Research Center (Delta Electronics): Traditional Chinese passages compiled and adapted from Chinese Wikipedia ([copyright notice](https://github.com/DRCKnowledgeTeam/DRCD#copyright-notice-版權聲明)). Changes: passages turned into field-extraction rows, with field lists and gold answers written for this benchmark | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). This converted copy is shared under the same licence. |
 | jawildtext | 320 / 30 | [JaWildText](https://huggingface.co/datasets/llm-jp/jawildtext), llm-jp (Japanese receipts) | Apache-2.0. Its card rules out identifying people or stores and profiling, and those limits apply here too. |
+
+Documents taken from public datasets are reproduced as their sources publish them, so some carry details printed on them, such as store phone numbers, staff names or IDs, guest Wi-Fi details, e-mail addresses and organisations' tax IDs. To have a document removed, open an [issue](https://github.com/davidleitw/fdem/issues).
 
 ### Real-usage set
 
