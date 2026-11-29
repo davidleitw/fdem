@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fdem: Field-level Data Extraction Model</title>
+<meta name="description" content="fdem reads one document and fills in the fields you list. The models are trained to return null for a field the document does not state, and the response says why.">
+<link rel="canonical" href="https://davidleitw.github.io/fdem/">
+<link rel="alternate" hreflang="en" href="https://davidleitw.github.io/fdem/">
+<link rel="alternate" hreflang="zh-TW" href="https://davidleitw.github.io/fdem/zh-TW/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="fdem">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://davidleitw.github.io/fdem/">
+<meta property="og:title" content="fdem: Field-level Data Extraction Model">
+<meta property="og:description" content="Reads one document and fills in the fields you list. Fields the document does not state come back as null, with the reason.">
+<meta property="og:image" content="https://davidleitw.github.io/fdem/images/banner-light.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="FDEM: read the page, fill what's there, say what isn't">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="fdem: Field-level Data Extraction Model">
+<meta name="twitter:description" content="Reads one document and fills in the fields you list. Fields the document does not state come back as null, with the reason.">
+<meta name="twitter:image" content="https://davidleitw.github.io/fdem/images/banner-light.png">
+<meta name="twitter:image:alt" content="FDEM: read the page, fill what's there, say what isn't">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="mark" href="./" aria-label="fdem home"><img src="favicon.svg" alt="" width="22" height="22"><span>fdem</span></a>
+  <nav aria-label="Site">
+    <a href="https://github.com/davidleitw/fdem">GitHub</a>
+    <a href="zh-TW/" hreflang="zh-TW" lang="zh-TW">中文</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero" aria-labelledby="title">
+  <div class="hero-text">
+    <p class="kicker">fdem 0.1.0, the Field-level Data Extraction Model</p>
+    <h1 id="title">Read the page. Fill what&rsquo;s there. Say what isn&rsquo;t.</h1>
+    <p class="lede">fdem reads one document and fills in the fields you list, such as an invoice number, a date or a total. The document can be text, a page image or one PDF page. The models are trained to return null for a field the document does not state, and the response says why.</p>
+    <p>fdem is two models, fdem-4b and fdem-9b, fine-tuned (trained further) from Qwen3.5-4B and Qwen3.5-9B, plus a Python package that builds the prompt the models were trained on and checks their answers.</p>
+    <p class="actions"><a class="btn" href="#quick-start">Quick start</a> <a class="btn ghost" href="https://github.com/davidleitw/fdem">Repository</a></p>
+  </div>
+
+  <figure class="specimen" aria-labelledby="specimen-cap">
+    <div class="doc">
+      <p class="doc-label">state</p>
+      <pre class="doc-text">Invoice <mark class="m1">INV-1042</mark> from Acme Trading Ltd.
+Invoice date: <mark class="m2">2026-04-17</mark>
+Total due: NT$<mark class="m3">3,480</mark></pre>
+    </div>
+    <dl class="answers">
+      <div class="row r1"><dt><code>invoice_number</code> <span class="type">text</span></dt><dd><code>"INV-1042"</code> <span class="span">[8, 16]</span></dd></div>
+      <div class="row r2"><dt><code>invoice_date</code> <span class="type">date</span></dt><dd><code>"2026-04-17"</code> <span class="span">[54, 64]</span></dd></div>
+      <div class="row r3"><dt><code>total_due</code> <span class="type">number</span></dt><dd><code>3480</code> <span class="span">[79, 84]</span></dd></div>
+      <div class="row r4 empty"><dt><code>due_date</code> <span class="type">date</span></dt><dd><code>null</code> <span class="reason">not_stated</span></dd></div>
+    </dl>
+    <figcaption id="specimen-cap">The invoice from the quick start. Three fields are read from the text, each with its character offsets in <code>spans</code>. The invoice gives no due date, so <code>due_date</code> is null and <code>null_reasons</code> says <code>not_stated</code>.</figcaption>
+  </figure>
+</section>
+
+<section class="media" aria-label="Video and request flow">
+  <figure>
+    <a class="video" href="https://youtu.be/q3sTG01xD-w">
+      <img src="images/video-cover.jpg" width="1280" height="720" alt="Watch the 41-second introduction on YouTube. A quote never gives a delivery date: four models fill in a rental date and fdem-9b returns null. Then the counts of made-up values and fully right documents on the benchmark, and the speed on one GPU.">
+    </a>
+    <figcaption>The 41-second introduction, on YouTube.</figcaption>
+  </figure>
+  <figure>
+    <img src="images/flow.svg" width="720" height="496" alt="A document and a schema (invoice_number as text, total_due as number, due_date as date) go into fdem-4b or fdem-9b. The result holds &quot;INV-1042&quot;, 3480 read from NT$3,480, and null for due_date because the document does not state it">
+    <figcaption>How a request flows: a document and a schema go in; each field comes back as a value of its type, or as null.</figcaption>
+  </figure>
+</section>
+
+<section class="block" id="strengths" aria-labelledby="h-strengths">
+  <h2 id="h-strengths">What it does well</h2>
+  <div class="body">
+    <p class="note">The numbers come from two benchmark sets (test documents with expected answers). The held-back half is 933 documents kept out of training, 343 of them English. The real-usage set is 198 business, legal, government and web documents. &ldquo;Open models&rdquo; means 9B-class or smaller models with downloadable weights that we ran on the same documents.</p>
+    <ul class="claims">
+      <li><h3>It rarely fills a field the document does not state.</h3>
+        <p>Fields the document leaves empty that a model filled anyway: on the English held-back documents, 8 (fdem-9b) and 7 (fdem-4b) of 218, against 19 to 119 for the open models. On the real-usage set, 21 of 389 for both, against 67 (Qwen3.5-9B), 77 (NuExtract3) and 92 (Qwen3.5-4B), the open models run there. On Japanese held-back receipts, 6 (fdem-9b) and 8 (fdem-4b) of 156, against 38 to 107 (LFM2 1.2B Extract fills 5, but leaves 1,061 of the 1,077 stated fields blank).</p></li>
+      <li><h3>Fewest wrong or invented values among the open models on English and real-usage documents.</h3>
+        <p>Wrong answers plus filled empty fields, per 100 fields: on the English held-back documents fdem-9b 0.85 and fdem-4b 1.17, then NuExtract3 at 1.54 and Qwen3.5-9B, the base model fdem-9b was trained from, at 1.67. On the real-usage set fdem-9b 6.29 and fdem-4b 6.62, then Qwen3.5-9B at 7.78.</p></li>
+      <li><h3>Fast when many documents share one field list.</h3>
+        <p>Their prompts start the same way, so fdem sends that start once and the vLLM server (the program that runs the model) reuses it for every document. This reuse is the prompt cache. On 30 receipts as text, one RTX 5090, 32 requests in flight and vLLM&rsquo;s MTP speculative decoding on, the vLLM server alone without and with the prompt cache: fdem-4b 21.7 &rarr; 32.3 documents per second, fdem-9b 6.7 &rarr; 12.3. NuExtract3 under the same setup goes from 27.2 to 31.5, so fdem-4b ends up as fast even though its prompt is 1.5 times as long.</p>
+        <a class="chart-link" href="images/cache-speed.svg"><img class="chart" src="images/cache-speed.svg" width="720" height="300" alt="Documents per second on 30 receipts as text with one field list, one RTX 5090: fdem-9b 6.7 without the cache and 12.3 with it; fdem-4b 21.7 and 32.3; NuExtract3 27.2 and 31.5"></a></li>
+      <li><h3>Answers you can check.</h3>
+        <p>The API returns the position in the text of each value it finds (for text input), a reason for each null, and a confidence score (when the runtime returns token probabilities). A value that does not appear in the document text is removed and listed under <code>dropped</code>.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="block" id="results" aria-labelledby="h-results">
+  <h2 id="h-results">Against other models</h2>
+  <div class="body">
+    <p>Every model answered the same benchmark documents. &ldquo;Filled empty fields&rdquo; counts fields the document leaves empty that the model filled anyway. The last column is (Wrong + Filled empty fields) per 100 fields. Selected rows; every model and every set: <a href="https://github.com/davidleitw/fdem/blob/master/docs/results.md">docs/results.md</a>.</p>
+
+    <h3 class="table-title">English, held-back half <span>343 documents; 2,957 stated fields, 218 empty</span></h3>
+    <div class="scroll" role="region" aria-label="English held-back results" tabindex="0">
+    <table style="--max:39">
+      <thead><tr><th scope="col">Model</th><th scope="col">Filled empty fields</th><th scope="col">Wrong</th><th scope="col">Wrong + filled per 100</th></tr></thead>
+      <tbody>
+        <tr class="ours"><th scope="row">fdem-9b</th><td><span class="bar" style="--v:8"></span>8 / 218</td><td>19</td><td>0.85</td></tr>
+        <tr class="ours"><th scope="row">fdem-4b</th><td><span class="bar" style="--v:7"></span>7 / 218</td><td>30</td><td>1.17</td></tr>
+        <tr><th scope="row">nuextract3</th><td><span class="bar" style="--v:19"></span>19 / 218</td><td>30</td><td>1.54</td></tr>
+        <tr><th scope="row">qwen3.5-9b <small>base model</small></th><td><span class="bar" style="--v:33"></span>33 / 218</td><td>20</td><td>1.67</td></tr>
+        <tr><th scope="row">qwen3.5-4b <small>base model</small></th><td><span class="bar" style="--v:39"></span>39 / 218</td><td>48</td><td>2.74</td></tr>
+        <tr><th scope="row">llm-jp-4.1-8b <small>given text</small></th><td><span class="bar" style="--v:37"></span>37 / 218</td><td>131</td><td>5.29</td></tr>
+        <tr class="group"><th scope="rowgroup" colspan="4">Hosted models and a larger open model</th></tr>
+        <tr><th scope="row">claude-sonnet</th><td><span class="bar" style="--v:0"></span>0 / 218</td><td>10</td><td>0.31</td></tr>
+        <tr><th scope="row">claude-haiku</th><td><span class="bar" style="--v:2"></span>2 / 218</td><td>22</td><td>0.76</td></tr>
+        <tr><th scope="row">gpt-6-luna</th><td><span class="bar" style="--v:12"></span>12 / 218</td><td>42</td><td>1.70</td></tr>
+        <tr><th scope="row">gemma-4-31b <small>given text</small></th><td><span class="bar" style="--v:8"></span>8 / 218</td><td>64</td><td>2.27</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note">&ldquo;Given text&rdquo;: on the 313 page-image rows the model got the OCR text instead of the image. The hosted Claude models score better than fdem here; the claims above are about open models.</p>
+
+    <h3 class="table-title">Real-usage set <span>198 documents; 1,757 stated fields, 389 empty</span></h3>
+    <div class="scroll" role="region" aria-label="Real-usage results" tabindex="0">
+    <table style="--max:92">
+      <thead><tr><th scope="col">Model</th><th scope="col">Filled empty fields</th><th scope="col">Wrong</th><th scope="col">Wrong + filled per 100</th></tr></thead>
+      <tbody>
+        <tr class="ours"><th scope="row">fdem-9b</th><td><span class="bar" style="--v:21"></span>21 / 389</td><td>114</td><td>6.29</td></tr>
+        <tr class="ours"><th scope="row">fdem-4b</th><td><span class="bar" style="--v:21"></span>21 / 389</td><td>121</td><td>6.62</td></tr>
+        <tr><th scope="row">qwen3.5-9b <small>base model</small></th><td><span class="bar" style="--v:67"></span>67 / 389</td><td>100</td><td>7.78</td></tr>
+        <tr><th scope="row">nuextract3</th><td><span class="bar" style="--v:77"></span>77 / 389</td><td>155</td><td>10.81</td></tr>
+        <tr><th scope="row">qwen3.5-4b <small>base model</small></th><td><span class="bar" style="--v:92"></span>92 / 389</td><td>147</td><td>11.14</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note">clairic-flash, Cloudflare&rsquo;s hosted extraction model, was not asked some fields its schema cannot express, so its row is not directly comparable and is left out here. It is in <a href="https://github.com/davidleitw/fdem/blob/master/docs/results.md">docs/results.md</a>.</p>
+  </div>
+</section>
+
+<section class="block" id="quick-start" aria-labelledby="h-quick">
+  <h2 id="h-quick">Quick start</h2>
+  <div class="body">
+    <p>You need Python 3.12 or later. The package goes on PyPI as <code>fdem-extract</code> (you still <code>import fdem</code>); until it is published, install from the repository:</p>
+<pre class="code" tabindex="0" aria-label="Install"><code>git clone https://github.com/davidleitw/fdem &amp;&amp; cd fdem
+pip install .</code></pre>
+    <p>On Linux with an NVIDIA GPU, run the model with vLLM. fdem-9b&rsquo;s weights alone take 19.3 GB; on a smaller GPU use fdem-4b or an FP8, GGUF or MLX copy (below).</p>
+<pre class="code" tabindex="0" aria-label="Start the model"><code>pip install . vllm==0.33.0
+hf download davidleitw/fdem-9b --local-dir fdem-9b
+MODEL_DIR=fdem-9b ./examples/serve_vllm.sh        # vLLM on :8091, the fdem API on :8000</code></pre>
+    <p>When it prints a line starting with <code>ready:</code>, leave it running and read fields from a document in a second terminal:</p>
+<pre class="code" tabindex="0" aria-label="Read fields in Python"><code>from fdem import Extractor
+
+extractor = Extractor.vllm("fdem-9b")   # the folder you downloaded; the model itself runs in the vLLM server
+
+invoice = """Invoice INV-1042 from Acme Trading Ltd.
+Invoice date: 2026-04-17
+Total due: NT$3,480"""
+
+result = extractor.extract(
+    state=invoice,                       # the document text
+    fields={                             # what to read from it
+        "invoice_number": {"type": "text"},
+        "invoice_date": {"type": "date"},
+        "total_due": {"type": "number"},
+        "due_date": {"type": "date", "instructions": "Payment due date"},
+    },
+)
+print(result["answers"])
+print(result["null_reasons"])</code></pre>
+<pre class="code out" tabindex="0" aria-label="Output"><code>{'invoice_number': 'INV-1042', 'invoice_date': '2026-04-17', 'total_due': 3480, 'due_date': None}
+{'due_date': 'not_stated'}</code></pre>
+    <p>The same request over HTTP, page images, PDF pages, many documents with one field list, and llama.cpp, Ollama, LM Studio or MLX: <a href="https://github.com/davidleitw/fdem#quick-start">the README</a>, <a href="https://github.com/davidleitw/fdem/blob/master/docs/api.md">docs/api.md</a> and <a href="https://github.com/davidleitw/fdem/blob/master/docs/cookbook.md">docs/cookbook.md</a>.</p>
+  </div>
+</section>
+
+<section class="block" id="models" aria-labelledby="h-models">
+  <h2 id="h-models">Models and links</h2>
+  <div class="body">
+    <p>Both models read text and page images. Field names must be English; documents and answers can be in any language. Pick fdem-9b by default, and fdem-4b when the 9B does not fit, for Japanese, or for speed.</p>
+    <dl class="links">
+      <div><dt>Models</dt><dd><a href="https://huggingface.co/davidleitw/fdem-9b">fdem-9b</a> (19.3 GB) and <a href="https://huggingface.co/davidleitw/fdem-4b">fdem-4b</a> (9.3 GB), bf16 safetensors for vLLM 0.33.0 and Transformers</dd></div>
+      <div><dt>FP8</dt><dd><a href="https://huggingface.co/davidleitw/fdem-9b-FP8">fdem-9b-FP8</a>, <a href="https://huggingface.co/davidleitw/fdem-4b-FP8">fdem-4b-FP8</a> for vLLM</dd></div>
+      <div><dt>GGUF</dt><dd><a href="https://huggingface.co/davidleitw/fdem-9b-GGUF">fdem-9b-GGUF</a>, <a href="https://huggingface.co/davidleitw/fdem-4b-GGUF">fdem-4b-GGUF</a> for llama.cpp, Ollama and LM Studio</dd></div>
+      <div><dt>MLX</dt><dd><a href="https://huggingface.co/davidleitw/fdem-9b-MLX-4bit">fdem-9b-MLX-4bit</a>, <a href="https://huggingface.co/davidleitw/fdem-4b-MLX-4bit">fdem-4b-MLX-4bit</a>, <a href="https://huggingface.co/davidleitw/fdem-4b-MLX-8bit">fdem-4b-MLX-8bit</a> for mlx-vlm on Apple Silicon</dd></div>
+      <div><dt>Benchmark</dt><dd><a href="https://huggingface.co/datasets/davidleitw/fdem-benchmark">fdem-benchmark</a> on Hugging Face; the scorer and every model&rsquo;s answers are in <a href="https://github.com/davidleitw/fdem/blob/master/benchmark/README.md">benchmark/</a></dd></div>
+      <div><dt>Docs</dt><dd><a href="https://github.com/davidleitw/fdem/blob/master/docs/api.md">docs/api.md</a> (every request and response key), <a href="https://github.com/davidleitw/fdem/blob/master/docs/results.md">docs/results.md</a> (all benchmark tables, variants, speed), <a href="https://github.com/davidleitw/fdem/blob/master/docs/cookbook.md">docs/cookbook.md</a> (short recipes)</dd></div>
+      <div><dt>Code</dt><dd><a href="https://github.com/davidleitw/fdem">github.com/davidleitw/fdem</a></dd></div>
+    </dl>
+    <p class="note">Each compressed variant has its own measured scores in docs/results.md; do not assume the bf16 scores for them.</p>
+  </div>
+</section>
+
+<section class="block" id="licence" aria-labelledby="h-licence">
+  <h2 id="h-licence">Licence and citation</h2>
+  <div class="body">
+    <p>Code and model weights are under Apache-2.0 (<a href="https://github.com/davidleitw/fdem/blob/master/LICENSE">LICENSE</a>), the licence of the Qwen3.5 base models. The benchmark documents keep their sources&rsquo; licences, listed in <a href="https://github.com/davidleitw/fdem/blob/master/benchmark/README.md#sources-and-licences">benchmark/README.md</a>.</p>
+<pre class="code" tabindex="0" aria-label="BibTeX"><code>@software{lei2026fdem,
+  author  = {Lei, David},
+  title   = {{FDEM}: Field-level Data Extraction Model},
+  version = {0.1.0},
+  year    = {2026},
+  url     = {https://github.com/davidleitw/fdem}
+}</code></pre>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p>fdem 0.1.0</p><p class="foot-links"><a href="https://github.com/davidleitw/fdem">GitHub</a> <a href="https://github.com/davidleitw/fdem/issues">Issues</a> <a href="zh-TW/" hreflang="zh-TW" lang="zh-TW">中文</a></p>
+</footer>
+</body>
+</html>
