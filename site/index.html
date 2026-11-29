@@ -85,10 +85,10 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
       <li><h3>Fewest wrong answers plus filled empty fields among the open models on English and real-usage documents.</h3>
         <p>Wrong answers plus filled empty fields, per 100 fields, on the English held-back documents: fdem-9b 0.85, against 1.54 for NuExtract3, the lowest of the other open models.</p></li>
       <li><h3>Fast when many documents share one field list.</h3>
-        <p>fdem sends the start that all their prompts share once, and the vLLM server (the program that runs the model) reuses it, which is the prompt cache: on 30 receipts as text on one RTX 5090, fdem-4b goes from 21.7 to 32.3 documents per second.</p>
+        <p>fdem sends the start that all their prompts share once, and the vLLM server (the program that runs the model) reuses it, which is the prompt cache: on 30 receipts as text on one RTX 5090, with 32 requests in flight and counting the vLLM server alone, fdem-4b goes from 21.7 to 32.3 documents per second.</p>
         <a class="chart-link" href="images/cache-speed.svg"><picture><source media="(max-width: 40rem)" srcset="assets/cache-speed-phone.svg" width="360" height="256"><img src="images/cache-speed.svg" width="720" height="300" class="chart" alt="Documents per second on 30 receipts as text with one field list, one RTX 5090: fdem-9b 6.7 without the cache and 12.3 with it; fdem-4b 21.7 and 32.3; NuExtract3 27.2 and 31.5"></picture></a></li>
       <li><h3>Answers you can check.</h3>
-        <p>The API returns the position in the text of each value it finds (for text input), a reason for each null, and a confidence score (when the runtime returns token probabilities). A value that does not appear in the document text is removed and listed under <code>dropped</code>.</p></li>
+        <p>The API returns the position in the text of each value it finds (for text input), a reason for each null, and a confidence score (when the runtime returns token probabilities). A value that does not appear in the document text is removed and listed under <code>dropped</code>. The reason for a null is the model's own judgement, and the text check catches values that are not in the document, not values read from the wrong place.</p></li>
     </ul>
   </div>
 </section>

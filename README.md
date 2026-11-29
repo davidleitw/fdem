@@ -17,7 +17,7 @@ The numbers come from two benchmark sets (test documents with expected answers, 
 - **It rarely fills a field the document does not state.** Fields the document leaves empty that a model filled anyway: on the English held-back documents, 8 (fdem-9b) and 7 (fdem-4b) of 218, against 19 to 119 for the open models. On the real-usage set, 21 of 389 for both, against 67 (Qwen3.5-9B), 77 (NuExtract3) and 92 (Qwen3.5-4B), the open models run there. On Japanese held-back receipts, 6 (fdem-9b) and 8 (fdem-4b) of 156, against 38 to 107 (LFM2 1.2B Extract fills 5, but leaves 1,061 of the 1,077 stated fields blank).
 - **Fewest wrong answers plus filled empty fields among the open models on English and real-usage documents.** Wrong answers plus filled empty fields, per 100 fields: on the English held-back documents fdem-9b 0.85 and fdem-4b 1.17, then NuExtract3 at 1.54 and Qwen3.5-9B, the base model fdem-9b was trained from, at 1.67. On the real-usage set fdem-9b 6.29 and fdem-4b 6.62, then Qwen3.5-9B at 7.78.
 - **Fast when many documents share one field list.** Their prompts start the same way, so fdem sends that start once and the vLLM server (the program that runs the model) reuses it for every document. This reuse is the prompt cache. On 30 receipts as text, one RTX 5090, 32 requests in flight and vLLM's MTP speculative decoding on, the vLLM server alone without and with the prompt cache: fdem-4b 21.7 → 32.3 documents per second, fdem-9b 6.7 → 12.3. NuExtract3 under the same setup goes from 27.2 to 31.5, so fdem-4b ends up as fast even though its prompt is 1.5 times as long.
-- **Answers you can check.** The API returns the position in the text of each value it finds (for text input), a reason for each null, and a confidence score (when the runtime returns token probabilities). A value that does not appear in the document text is removed and listed under `dropped`.
+- **Answers you can check.** The API returns the position in the text of each value it finds (for text input), a reason for each null, and a confidence score (when the runtime returns token probabilities). A value that does not appear in the document text is removed and listed under `dropped`. The reason for a null is the model's own judgement, and the text check catches values that are not in the document, not values read from the wrong place.
 
 ## Quick start
 
@@ -203,11 +203,13 @@ These runtimes (programs that run models locally) serve the GGUF and MLX variant
 # tokenizer and fdem.json only; fdem needs them to build the prompt
 hf download davidleitw/fdem-4b --exclude "*.safetensors" --local-dir fdem-4b
 
+# llama.cpp, Ollama and LM Studio use the GGUF files (not needed for MLX)
+hf download davidleitw/fdem-4b-GGUF --local-dir fdem-4b-gguf
+
 # Pick one runtime. Each model server below runs in the foreground: leave it running
 # and start fdem-serve in a second terminal once the server is up.
 
 # llama.cpp
-hf download davidleitw/fdem-4b-GGUF --local-dir fdem-4b-gguf
 llama-server -m fdem-4b-gguf/fdem-4b-Q4_K_M.gguf --mmproj fdem-4b-gguf/mmproj-fdem-4b-bf16.gguf -c 16384 --jinja --port 8080
 # in a second terminal, once the server is up:
 fdem-serve --model fdem-4b --backend chat --server-kind llama-server --server-url http://127.0.0.1:8080/v1
@@ -217,6 +219,7 @@ ollama create fdem-4b -f fdem-4b-gguf/Modelfile.fdem-4b
 fdem-serve --model fdem-4b --backend chat --server-kind ollama --server-url http://127.0.0.1:11434/v1 --server-model fdem-4b
 
 # or, on a Mac: mlx-vlm 0.7.9
+pip install mlx-vlm==0.7.9
 python -m mlx_vlm.server --model davidleitw/fdem-4b-MLX-4bit --port 8080
 # in a second terminal, once the server is up:
 fdem-serve --model fdem-4b --backend chat --server-kind mlx_vlm --server-url http://127.0.0.1:8080/v1

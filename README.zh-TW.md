@@ -17,7 +17,7 @@ https://github.com/user-attachments/assets/d6be7e05-9360-409c-9429-086727cc5445
 - **文件沒寫的欄位，它很少填值。** 文件沒寫、模型卻填了值的欄位數：英文保留文件 218 個裡，fdem-9b 填了 8 個、fdem-4b 填了 7 個，開源模型填了 19 到 119 個。真實使用情境集 389 個裡，fdem 兩個模型各填了 21 個；那裡考過的開源模型，Qwen3.5-9B 填了 67 個、NuExtract3 77 個、Qwen3.5-4B 92 個。保留的日文收據 156 個裡，fdem-9b 填了 6 個、fdem-4b 填了 8 個，開源模型 38 到 107 個（LFM2 1.2B Extract 只填 5 個，但它把 1,077 個有寫的欄位留空了 1,061 個）。
 - **英文和真實使用情境的文件上，答錯加亂填是開源模型裡最少的。** 每 100 個欄位裡的答錯數加上沒寫卻填了的數：英文保留文件上 fdem-9b 0.85、fdem-4b 1.17，接著是 NuExtract3（1.54）和 Qwen3.5-9B（1.67），後者是 fdem-9b 訓練前的 base model。真實使用情境集上 fdem-9b 6.29、fdem-4b 6.62，接著是 Qwen3.5-9B（7.78）。
 - **同一份欄位清單跑大量文件很快。** 這些文件的 prompt 開頭都一樣。fdem 先把這段開頭送一次，vLLM 伺服器（跑模型的程式）之後每份文件都直接重用，這就是 prompt cache。30 張收據文字、一張 RTX 5090、同時 32 個請求、vLLM 開 MTP 推測解碼，只算 vLLM 伺服器本身，不開和開 prompt cache：fdem-4b 每秒從 21.7 份變 32.3 份，fdem-9b 從 6.7 份變 12.3 份。NuExtract3 用同樣的設定從 27.2 份變 31.5 份；fdem-4b 的 prompt 比它長一半，最後一樣快。
-- **答案可以查核。** API 會回傳每個找到的值在文字裡的位置（輸入是文字時）、每個空值的原因，以及 confidence（執行環境有回傳 token 機率時）。文件文字裡找不到的值會被拿掉，列在 `dropped`。
+- **答案可以查核。** API 會回傳每個找到的值在文字裡的位置（輸入是文字時）、每個空值的原因，以及 confidence（執行環境有回傳 token 機率時）。文件文字裡找不到的值會被拿掉，列在 `dropped`。空值的原因是模型自己的判斷；文字檢查抓得到文件裡沒有的值，抓不到從錯的地方讀來的值。
 
 ## 快速開始
 
@@ -203,11 +203,13 @@ print(fields)
 # 只下載 tokenizer 和 fdem.json，fdem 組 prompt 要用
 hf download davidleitw/fdem-4b --exclude "*.safetensors" --local-dir fdem-4b
 
+# llama.cpp、Ollama 和 LM Studio 用 GGUF 檔（MLX 不需要）
+hf download davidleitw/fdem-4b-GGUF --local-dir fdem-4b-gguf
+
 # 下面幾種執行環境擇一。模型伺服器都在前景執行：讓它保持執行，
 # 等伺服器準備好，再到另一個終端機啟動 fdem-serve。
 
 # llama.cpp
-hf download davidleitw/fdem-4b-GGUF --local-dir fdem-4b-gguf
 llama-server -m fdem-4b-gguf/fdem-4b-Q4_K_M.gguf --mmproj fdem-4b-gguf/mmproj-fdem-4b-bf16.gguf -c 16384 --jinja --port 8080
 # 伺服器準備好後，在另一個終端機：
 fdem-serve --model fdem-4b --backend chat --server-kind llama-server --server-url http://127.0.0.1:8080/v1
@@ -217,6 +219,7 @@ ollama create fdem-4b -f fdem-4b-gguf/Modelfile.fdem-4b
 fdem-serve --model fdem-4b --backend chat --server-kind ollama --server-url http://127.0.0.1:11434/v1 --server-model fdem-4b
 
 # 或在 Mac 上：mlx-vlm 0.7.9
+pip install mlx-vlm==0.7.9
 python -m mlx_vlm.server --model davidleitw/fdem-4b-MLX-4bit --port 8080
 # 伺服器準備好後，在另一個終端機：
 fdem-serve --model fdem-4b --backend chat --server-kind mlx_vlm --server-url http://127.0.0.1:8080/v1

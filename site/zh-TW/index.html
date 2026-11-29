@@ -85,10 +85,10 @@ Total due: NT$<mark class="m3">3,480</mark></pre>
       <li><h3>英文和真實使用情境的文件上，答錯加亂填是開源模型裡最少的。</h3>
         <p>每 100 個欄位裡的答錯數加上沒寫卻填了的數：英文保留文件上 fdem-9b 是 0.85，其他開源模型裡最少的 NuExtract3 是 1.54。</p></li>
       <li><h3>同一份欄位清單跑大量文件很快。</h3>
-        <p>這些文件的 prompt 開頭都一樣，fdem 先把這段開頭送一次，vLLM 伺服器（跑模型的程式）之後直接重用，這就是 prompt cache：30 張收據文字、一張 RTX 5090，fdem-4b 每秒從 21.7 份變 32.3 份。</p>
+        <p>這些文件的 prompt 開頭都一樣，fdem 先把這段開頭送一次，vLLM 伺服器（跑模型的程式）之後直接重用，這就是 prompt cache：30 張收據文字、一張 RTX 5090、同時 32 個請求，只算 vLLM 伺服器本身，fdem-4b 每秒從 21.7 份變 32.3 份。</p>
         <a class="chart-link" href="../images/cache-speed-zh.svg"><picture><source media="(max-width: 40rem)" srcset="../assets/cache-speed-phone-zh.svg" width="360" height="256"><img src="../images/cache-speed-zh.svg" width="720" height="300" class="chart" alt="同一份欄位清單、30 張收據文字、一張 RTX 5090 上每秒處理的文件數：fdem-9b 不開 cache 6.7、開 cache 12.3；fdem-4b 21.7 和 32.3；NuExtract3 27.2 和 31.5"></picture></a></li>
       <li><h3>答案可以查核。</h3>
-        <p>API 會回傳每個找到的值在文字裡的位置（輸入是文字時）、每個空值的原因，以及 confidence（執行環境有回傳 token 機率時）。文件文字裡找不到的值會被拿掉，列在 <code>dropped</code>。</p></li>
+        <p>API 會回傳每個找到的值在文字裡的位置（輸入是文字時）、每個空值的原因，以及 confidence（執行環境有回傳 token 機率時）。文件文字裡找不到的值會被拿掉，列在 <code>dropped</code>。空值的原因是模型自己的判斷；文字檢查抓得到文件裡沒有的值，抓不到從錯的地方讀來的值。</p></li>
     </ul>
   </div>
 </section>
